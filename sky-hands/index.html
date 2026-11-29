@@ -1,0 +1,2068 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sky Hands</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  :root{
+    --ink:#2b2340; --ink2:#5d5470; --paper:rgba(255,249,242,.92); --paper2:rgba(255,249,242,.72);
+    --orange:#ff7a3d; --gold:#ffc93c; --sky:#3d8bd9; --green:#4fb36a; --red:#e8505b;
+    --shadow:0 10px 30px rgba(60,30,40,.25);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#f2c7a5;font-family:'Fredoka',system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none}
+  canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .hidden{display:none!important}
+  button{font-family:inherit;cursor:pointer;border:0}
+
+  /* ---------- Hangar ---------- */
+  #hangar{position:fixed;left:24px;top:24px;bottom:24px;width:min(420px,calc(100% - 32px));overflow:auto;
+    background:var(--paper);border-radius:28px;padding:24px 24px 20px;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+  .logo{font-size:44px;font-weight:700;line-height:1;letter-spacing:.5px;margin:0}
+  .logo span{color:var(--orange)}
+  .tag{margin:6px 0 18px;color:var(--ink2);font-size:17px}
+  .label{font-size:13px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink2);margin:16px 0 8px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{padding:8px 16px;border-radius:999px;background:#fff;color:var(--ink);font-size:17px;font-weight:500;box-shadow:inset 0 0 0 2px #eadfd6}
+  .chip.on{background:var(--ink);color:#fff;box-shadow:none}
+  .chip small{opacity:.7;font-size:12px;margin-left:4px}
+  .picker{display:flex;align-items:center;gap:10px;background:#fff;border-radius:20px;padding:12px;box-shadow:inset 0 0 0 2px #eadfd6}
+  .arrowbtn{width:44px;height:44px;border-radius:50%;background:var(--gold);font-size:22px;font-weight:700;color:var(--ink);flex:none}
+  .pinfo{flex:1;text-align:center}
+  .pname{font-size:26px;font-weight:700}
+  .pdesc{font-size:14px;color:var(--ink2);margin-top:2px}
+  .stats{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin-top:10px;font-size:13px;color:var(--ink2)}
+  .bar{height:8px;border-radius:99px;background:#f0e6dd;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--orange));transition:width .3s}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .mode{padding:12px;border-radius:18px;background:#fff;text-align:left;box-shadow:inset 0 0 0 2px #eadfd6;color:var(--ink)}
+  .mode b{display:block;font-size:18px}
+  .mode span{font-size:13px;color:var(--ink2)}
+  .mode.on{box-shadow:inset 0 0 0 3px var(--orange);background:#fff4ec}
+  .go{display:block;width:100%;margin-top:18px;padding:16px;border-radius:20px;background:var(--orange);color:#fff;font-size:22px;font-weight:600;box-shadow:0 6px 0 #d95a22}
+  .go:active{transform:translateY(3px);box-shadow:0 3px 0 #d95a22}
+  .alt{display:block;width:100%;margin-top:10px;padding:10px;border-radius:16px;background:transparent;color:var(--ink2);font-size:16px;box-shadow:inset 0 0 0 2px #eadfd6}
+  .how{margin-top:16px;font-size:15px;line-height:1.45;color:var(--ink)}
+  .how p{margin:0 0 8px;display:flex;gap:10px}
+  .how .em{font-size:22px;line-height:1.1;flex:none}
+  .toggles{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:14px;color:var(--ink2)}
+  .toggles label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  .toggles input{accent-color:var(--orange);width:18px;height:18px}
+  #loadMsg{margin-top:10px;font-size:15px;color:var(--sky);min-height:20px;text-align:center}
+
+  /* ---------- Overlays ---------- */
+  .card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 32px));background:var(--paper);
+    border-radius:28px;padding:28px;text-align:center;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+  .card h2{margin:0 0 8px;font-size:34px}
+  .card p{margin:6px 0;font-size:17px;color:var(--ink2);line-height:1.4}
+  .handrow{display:flex;justify-content:center;gap:14px;margin:16px 0}
+  .hand{padding:10px 16px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px #eadfd6;font-size:16px;font-weight:500;min-width:150px}
+  .hand.ok{background:#e7f7ec;box-shadow:inset 0 0 0 2px var(--green)}
+  .big{font-size:96px;font-weight:700;color:var(--orange);line-height:1;margin:10px 0}
+  .btnrow{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  .btn{padding:12px 22px;border-radius:16px;background:var(--orange);color:#fff;font-size:18px;font-weight:600}
+  .btn.ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px #eadfd6}
+  .result{display:flex;justify-content:center;gap:12px;margin:14px 0}
+  .result div{background:#fff;border-radius:18px;padding:12px 18px;min-width:110px;box-shadow:inset 0 0 0 2px #eadfd6}
+  .result b{display:block;font-size:34px}
+  .result span{font-size:13px;color:var(--ink2);text-transform:uppercase;letter-spacing:1px}
+  .newbest{color:var(--orange);font-weight:700;font-size:20px}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none}
+  .pill{position:absolute;background:var(--paper2);border-radius:18px;padding:10px 16px;box-shadow:0 6px 18px rgba(60,30,40,.15);backdrop-filter:blur(6px)}
+  #hudScore{left:20px;top:20px;display:flex;gap:18px;align-items:center}
+  #hudScore .n{font-size:30px;font-weight:700;line-height:1}
+  #hudScore .k{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--ink2)}
+  #hudTime{left:50%;top:20px;transform:translateX(-50%);font-size:34px;font-weight:700;min-width:110px;text-align:center}
+  #hudTime.low{color:var(--red)}
+  #hudBtns{right:20px;top:20px;display:flex;gap:8px;pointer-events:auto;padding:8px}
+  #hudBtns button{background:#fff;border-radius:12px;padding:8px 12px;font-size:15px;color:var(--ink);box-shadow:inset 0 0 0 2px #eadfd6}
+  #hudThr{left:20px;bottom:20px;display:flex;gap:14px;align-items:flex-end}
+  .thrbar{width:22px;height:140px;border-radius:12px;background:#f0e6dd;position:relative;overflow:hidden}
+  .thrbar i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,var(--gold),var(--orange),var(--red));border-radius:12px}
+  .gauges div{font-size:13px;color:var(--ink2);text-transform:uppercase;letter-spacing:1px}
+  .gauges b{display:block;font-size:24px;color:var(--ink);text-transform:none;letter-spacing:0;margin-bottom:6px}
+  #camBox{position:fixed;right:20px;bottom:20px;width:240px;border-radius:18px;overflow:hidden;background:#2b2340;box-shadow:var(--shadow)}
+  #camCanvas{display:block;width:240px;height:180px}
+  #camStatus{display:flex;font-size:13px;color:#fff}
+  #camStatus span{flex:1;text-align:center;padding:6px 4px;opacity:.45}
+  #camStatus span.ok{opacity:1;background:rgba(79,179,106,.35)}
+  #banner{left:50%;top:38%;transform:translateX(-50%);font-size:22px;font-weight:600;color:var(--ink)}
+  #pop{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-size:44px;font-weight:700;color:#fff;
+    text-shadow:0 3px 0 rgba(217,90,34,.8),0 8px 24px rgba(0,0,0,.25);opacity:0;white-space:nowrap}
+  #pop.show{animation:pop 1s ease-out}
+  @keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}30%{transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
+  #arrow{position:absolute;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:30px solid var(--gold);
+    filter:drop-shadow(0 3px 4px rgba(0,0,0,.3));transform-origin:50% 50%}
+  #arrowRw{position:absolute;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:24px solid var(--sky);filter:drop-shadow(0 3px 4px rgba(0,0,0,.3));transform-origin:50% 50%}
+  #keysHint{left:50%;bottom:20px;transform:translateX(-50%);font-size:14px;color:var(--ink2)}
+  #calPlane{width:220px;height:130px;display:block;margin:6px auto 0;background:linear-gradient(#cfe4fb,#eaf3fc 50%,#cfe6b4 50%,#b9da98);border-radius:18px;box-shadow:inset 0 0 0 2px #eadfd6}
+  .prog{height:12px;border-radius:99px;background:#f0e6dd;overflow:hidden;margin:12px auto 0;width:70%}
+  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--orange));border-radius:99px;transition:width .1s}
+  .linkbtn{background:none;color:var(--ink2);text-decoration:underline;font-size:14px;margin-top:10px}
+  .steps{display:flex;justify-content:center;gap:6px;margin-top:10px}
+  .steps i{width:10px;height:10px;border-radius:50%;background:#eadfd6}
+  .steps i.on{background:var(--orange)} .steps i.done{background:var(--green)}
+  .phonebox{display:flex;gap:12px;align-items:center;margin-top:10px;background:#fff;border-radius:18px;padding:10px;box-shadow:inset 0 0 0 2px #eadfd6}
+  #qr{width:104px;height:104px;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink2);text-align:center}
+  #qr svg{width:104px;height:104px}
+  .phonebox .pt{font-size:14px;color:var(--ink2);line-height:1.35}
+  #codeTxt{font-weight:700;font-size:22px;letter-spacing:4px;color:var(--ink)}
+  #phoneStat{font-weight:600;margin-top:2px}
+  #phoneStat.ok{color:var(--green)}
+  .go.phone{background:var(--sky);box-shadow:0 6px 0 #2a69ad;margin-top:10px}
+  .go.phone.off{opacity:.55}
+  /* ---------- phone controller page ---------- */
+  #pad{display:none}
+  body.pad > *:not(#pad):not(script){display:none!important}
+  body.pad{background:linear-gradient(#2b2340,#1b1530);color:#fff;overflow:hidden;touch-action:none}
+  body.pad #pad{display:grid;position:fixed;inset:0;grid-template-columns:30% 1fr 30%;gap:14px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .pcol{display:flex;flex-direction:column;gap:10px;min-height:0}
+  #thrTrack{flex:1;position:relative;border-radius:26px;background:#3b3157;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(255,255,255,.12);touch-action:none}
+  #thrFill{position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(0deg,var(--gold),var(--orange),var(--red))}
+  #thrKnob{position:absolute;left:8px;right:8px;height:14px;border-radius:8px;background:#fff;bottom:calc(50% - 7px);box-shadow:0 2px 6px rgba(0,0,0,.4)}
+  #thrLbl{position:absolute;inset:auto 0 12px 0;text-align:center;font-weight:700;font-size:22px;text-shadow:0 2px 4px rgba(0,0,0,.4);pointer-events:none}
+  .padlbl{text-align:center;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.7}
+  .pmid{align-items:center;justify-content:center;text-align:center}
+  .plogo{font-size:28px;font-weight:700}.plogo span{color:var(--orange)}
+  #pStatus{font-weight:600;font-size:14px;padding:5px 12px;border-radius:99px;background:#3b3157}
+  #pStatus.ok{background:var(--green);color:#082814}
+  #padAtt{width:100%;max-width:260px;flex:1;min-height:80px}
+  #pMsg{font-size:15px;opacity:.85;min-height:20px}
+  .pbtn{flex:1;border:0;border-radius:22px;font:600 22px Fredoka,sans-serif;color:#fff;background:#4a3f74;box-shadow:0 5px 0 #2a2346}
+  .pbtn:active,.pbtn.down{transform:translateY(3px);box-shadow:0 2px 0 #2a2346}
+  #pFly{background:var(--orange);box-shadow:0 5px 0 #c4501d;flex:1.6;font-size:28px}
+  #pCentre{background:var(--sky);box-shadow:0 5px 0 #2a69ad}
+  #pGate,#pTurn{position:fixed;inset:0;background:rgba(27,21,48,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;z-index:5}
+  #pGate h1{margin:0;font-size:44px}#pGate h1 span{color:var(--orange)}
+  #pGate p,#pTurn p{margin:0;font-size:18px;max-width:420px;line-height:1.4}
+  #pCode{font:700 36px Fredoka;letter-spacing:8px;text-align:center;width:200px;padding:8px;border-radius:14px;border:0;text-transform:uppercase}
+  #pConnect{font:700 26px Fredoka;border:0;border-radius:18px;padding:14px 36px;background:var(--orange);color:#fff;box-shadow:0 6px 0 #c4501d}
+  #pTurn{display:none;font-size:60px}
+  @media (orientation:portrait){ body.pad.started #pTurn{display:flex} }
+  @media (max-width:700px){ #camBox{width:160px} #camCanvas{width:160px;height:120px} #hangar{left:16px;top:16px;bottom:16px} }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="hudScore" class="pill">
+    <div><div class="n" id="hRings">0</div><div class="k">Rings</div></div>
+    <div><div class="n" id="hScore">0</div><div class="k">Score</div></div>
+    <div id="hComboWrap"><div class="n" id="hCombo">x1</div><div class="k">Combo</div></div>
+    <div><div class="n" id="hDiff" style="font-size:20px;line-height:30px">Easy</div><div class="k">Course</div></div>
+  </div>
+  <div id="hudTime" class="pill">30</div>
+  <div id="hudBtns" class="pill">
+    <button id="bCal" title="R">Recalibrate</button>
+    <button id="bMute" title="M">Sound on</button>
+    <button id="bPause" title="P">Pause</button>
+  </div>
+  <div id="hudThr" class="pill">
+    <div class="thrbar"><i id="hThr" style="height:50%"></i></div>
+    <div class="gauges">
+      <div>Power<b id="hThrN">50%</b></div>
+      <div>Runway<b id="hRw">-</b></div>
+      <div id="gBand" class="hidden">Rubber band<b id="hBand">100%</b></div>
+      <div>Speed<b id="hSpd">0</b></div>
+      <div>Height<b id="hAlt">0</b></div>
+    </div>
+  </div>
+  <div id="banner" class="pill hidden"></div>
+  <div id="keysHint" class="pill hidden">Arrows to fly &nbsp;·&nbsp; Space more power &nbsp;·&nbsp; Z less power</div>
+  <div id="arrow" class="hidden"></div>
+  <div id="arrowRw" class="hidden"></div>
+  <div id="pop"></div>
+</div>
+
+<div id="camBox" class="hidden">
+  <canvas id="camCanvas" width="320" height="240"></canvas>
+  <svg id="miniPlane" viewBox="-60 -40 120 80" style="position:absolute;right:8px;top:8px;width:70px;height:46px;background:rgba(255,249,242,.85);border-radius:10px">
+    <line x1="-60" y1="0" x2="60" y2="0" stroke="#9fc2e6" stroke-width="2"/>
+    <g id="miniPlaneG"><path d="M-40 2 L-6 -2 L-3 -8 L3 -8 L6 -2 L40 2 L40 6 L6 5 L3 15 L-3 15 L-6 5 L-40 6 Z" fill="#ff7a3d" stroke="#2b2340" stroke-width="2.5" stroke-linejoin="round"/></g>
+  </svg>
+  <div id="camStatus"><span id="csFlight">✈ Plane hand</span><span id="csThr">🤏 Power hand</span></div>
+</div>
+
+<!-- Hangar -->
+<div id="hangar">
+  <h1 class="logo">Sky<span>Hands</span></h1>
+  <div class="tag">Fly a plane with your hands. No controller needed!</div>
+
+  <div class="label">Pilot</div>
+  <div class="chips" id="players"></div>
+
+  <div class="label">Choose your plane</div>
+  <div class="picker">
+    <button class="arrowbtn" id="prevPlane">‹</button>
+    <div class="pinfo">
+      <div class="pname" id="pName">Spitfire</div>
+      <div class="pdesc" id="pDesc"></div>
+      <div class="stats">
+        <span>Speed</span><div class="bar"><i id="stSpeed"></i></div>
+        <span>Turning</span><div class="bar"><i id="stTurn"></i></div>
+        <span>Floaty</span><div class="bar"><i id="stFloat"></i></div>
+      </div>
+    </div>
+    <button class="arrowbtn" id="nextPlane">›</button>
+  </div>
+
+  <div class="label">Mode</div>
+  <div class="modes">
+    <button class="mode" data-mode="training"><b>Training</b><span>No crashing. Bounce off the ground and practise.</span></button>
+    <button class="mode" data-mode="challenge"><b>Challenge</b><span>Beat the clock. Rings add time. Don't crash!</span></button>
+  </div>
+
+  <div class="label">Course</div>
+  <div class="chips" id="course">
+    <button class="chip" data-course="high">☁ Sky high</button>
+    <button class="chip" data-course="low">🌲 Low flying</button>
+  </div>
+
+  <div class="label">Controls</div>
+  <div class="chips" id="sens">
+    <button class="chip" data-sens="easy">Easy</button>
+    <button class="chip" data-sens="normal">Normal</button>
+    <button class="chip" data-sens="expert">Expert</button>
+  </div>
+  <div class="toggles" style="margin-top:10px">
+    <label><input type="checkbox" id="optAssist"> Auto-level assist (helps level out and keeps you off the ground)</label>
+    <label><input type="checkbox" id="optLoops"> Loop-the-loops (biplane, dragon and pig: hold fingers right up for a second)</label>
+    <label><input type="checkbox" id="optWind"> Wind sound</label>
+  </div>
+  <div class="label">Climb and dive by</div>
+  <div class="chips" id="climb">
+    <button class="chip" data-climb="both">Hand height + tilt</button>
+    <button class="chip" data-climb="height">Hand height</button>
+    <button class="chip" data-climb="tilt">Finger tilt</button>
+  </div>
+
+  <button class="go" id="goHands">✋ Fly with my hands</button>
+  <button class="go phone off" id="goPhone">📱 Fly with my phone</button>
+  <div class="phonebox" id="phoneBox">
+    <div id="qr">…</div>
+    <div class="pt">Scan with the phone camera, or open this page on the phone and type the code:
+      <div id="codeTxt">····</div><div id="phoneStat">Setting up…</div></div>
+  </div>
+  <button class="alt" id="goKeys">⌨ Use the keyboard instead</button>
+  <div id="loadMsg"></div>
+
+  <div class="label">How to fly</div>
+  <div class="how">
+    <p><span class="em">✈️</span><span><b>Right hand is your plane.</b> Hold it flat, palm down, fingers pointing a little upwards. Tilt it to turn. Lift your hand up (or tip your fingers up) to climb, lower it to dive.</span></p>
+    <p><span class="em">🤏</span><span><b>Left hand is the power.</b> Pinch your thumb and finger together to slow down, spread them wide for full speed.</span></p>
+    <p><span class="em">✋✋</span><span><b>Two stop palms to pause.</b> Hold both hands up to the camera for a second. Do it again to carry on.</span></p>
+    <p><span class="em">🪑</span><span>Sit back a little so the camera can see both hands. Small, smooth hand moves work best!</span></p>
+  </div>
+  <div class="toggles">
+    <label><input type="checkbox" id="optSwap"> Left-handed pilot (swap hands)</label>
+    <label><input type="checkbox" id="optInvert"> Invert climb</label>
+  </div>
+</div>
+
+<!-- Phone centring -->
+<div id="phonecal" class="card hidden">
+  <h2>Get comfy!</h2>
+  <p>Hold your phone sideways like a game controller, screen facing you, at a comfy angle. Then tap <b>CENTRE</b> on the phone.</p>
+  <svg id="pcPlane" viewBox="-110 -65 220 130" style="width:220px;height:130px;display:block;margin:10px auto 0;background:linear-gradient(#cfe4fb,#eaf3fc 50%,#cfe6b4 50%,#b9da98);border-radius:18px;box-shadow:inset 0 0 0 2px #eadfd6">
+    <g id="pcPlaneG"><path d="M-62 4 L-8 -2 L-4 -10 L4 -10 L8 -2 L62 4 L62 9 L8 7 L4 22 L-4 22 L-8 7 L-62 9 Z" fill="#3d8bd9" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/></g>
+  </svg>
+  <p style="font-size:15px">Tilt it like a steering wheel to turn. Tip the top away from you to dive, towards you to climb. Slide the power bar with your thumb.</p>
+  <div class="btnrow"><button class="btn ghost" id="pcBack">Back to hangar</button></div>
+</div>
+
+<!-- Phone controller (shown only on the phone) -->
+<div id="pad">
+  <div class="pcol">
+    <div class="padlbl">Power</div>
+    <div id="thrTrack"><div id="thrFill"></div><div id="thrKnob"></div><div id="thrLbl">50%</div></div>
+  </div>
+  <div class="pcol pmid">
+    <div class="plogo">Sky<span>Hands</span></div>
+    <div id="pStatus">Connecting…</div>
+    <svg id="padAtt" viewBox="-110 -65 220 130">
+      <rect x="-110" y="-65" width="220" height="65" fill="#5b8fd6" rx="0"/><rect x="-110" y="0" width="220" height="65" fill="#6aa84a"/>
+      <g id="padAttG"><path d="M-62 4 L-8 -2 L-4 -10 L4 -10 L8 -2 L62 4 L62 9 L8 7 L4 22 L-4 22 L-8 7 L-62 9 Z" fill="#ff7a3d" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></g>
+    </svg>
+    <div id="pMsg"></div>
+  </div>
+  <div class="pcol">
+    <button class="pbtn" id="pFly">▶ FLY</button>
+    <button class="pbtn" id="pCentre">🎯 CENTRE</button>
+    <button class="pbtn" id="pPause">⏸ PAUSE</button>
+  </div>
+  <div id="pGate">
+    <h1>Sky<span>Hands</span></h1>
+    <p id="pGateTxt">Your phone is the controller! Tap below, then allow motion access.</p>
+    <input id="pCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" style="display:none">
+    <button id="pConnect">CONNECT</button>
+  </div>
+  <div id="pTurn"><div>↻</div><p>Turn your phone sideways</p></div>
+</div>
+
+<script>
+/* ===================== PHONE CONTROLLER PAGE ===================== */
+const SKY_PREFIX = 'tucker-skyhands-';
+const SKY_QS = new URLSearchParams(location.search);
+const IS_PAD = SKY_QS.has('join') || SKY_QS.has('pad');
+if (IS_PAD) { document.body.classList.add('pad'); window.addEventListener('DOMContentLoaded', initPad); }
+function initPad(){
+  const $ = id => document.getElementById(id);
+  let code = (SKY_QS.get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  let peer = null, conn = null, fast = null, started = false, gotOrient = false, last = 0, thr = .5, u = [0,1,0], state = 'hangar';
+  const status = (t, ok) => { $('pStatus').textContent = t; $('pStatus').classList.toggle('ok', !!ok); };
+  const msg = t => $('pMsg').textContent = t || '';
+  if (!code) { $('pCode').style.display = ''; $('pGateTxt').textContent = 'Type the 4-letter code shown on the laptop.'; }
+  const send = o => { if (conn && conn.open) try { conn.send(o); } catch(e){} };
+  const sendFast = o => { const c = fast && fast.open ? fast : conn; if (c && c.open) try { c.send(o); } catch(e){} };
+  function connect(){
+    status('Connecting…');
+    if (typeof Peer === 'undefined') { status('No connection'); msg('Needs the internet to link up.'); return; }
+    if (!peer || peer.destroyed) {
+      peer = new Peer({ debug:0 });
+      peer.on('open', openConn);
+      peer.on('error', e => { status('Retrying…'); msg('Connection problem (' + e.type + '). Retrying…'); setTimeout(connect, 2500); });
+      peer.on('disconnected', () => { try { peer.reconnect(); } catch(e){} });
+    } else if (peer.open) openConn();
+  }
+  function openConn(){
+    if (conn) { const o = conn; conn = null; try { o.close(); } catch(e){} }
+    if (fast) { try { fast.close(); } catch(e){} fast = null; }
+    conn = peer.connect(SKY_PREFIX + code, { serialization:'json', reliable:true, label:'ctl' });
+    const mine = conn;
+    const to = setTimeout(() => { if (!mine.open) { msg("Can't find the laptop. Check the code and that Sky Hands is open."); connect(); } }, 7000);
+    conn.on('open', () => { clearTimeout(to); status('Connected', true); msg(gotOrient ? '' : 'Waiting for tilt data…'); send({ t:'hello' });
+      fast = peer.connect(SKY_PREFIX + code, { serialization:'json', reliable:false, label:'fast' }); });
+    conn.on('data', d => {
+      if (!d) return;
+      if (d.t === 'state') { state = d.s; $('pFly').textContent = state === 'pause' ? '▶ RESUME' : state === 'over' ? '↻ AGAIN' : state === 'phonecal' ? '✓ READY' : '▶ FLY';
+        $('pFly').style.opacity = (state === 'fly' || state === 'resume' || state === 'crashed') ? .45 : 1; }
+      if (d.t === 'msg') msg(d.text);
+      if (d.t === 'buzz' && navigator.vibrate) navigator.vibrate(d.p || 30);
+    });
+    conn.on('close', () => { if (conn !== mine) return; status('Reconnecting…'); setTimeout(connect, 1200); });
+  }
+  function screenAngle(){ const a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0); return ((a % 360) + 360) % 360; }
+  function onOrient(e){
+    if (e.beta == null || e.gamma == null) return;
+    gotOrient = true;
+    const r = Math.PI/180, b = e.beta*r, g = e.gamma*r;
+    const dv = [-Math.cos(b)*Math.sin(g), Math.sin(b), Math.cos(b)*Math.cos(g)];   // world "up" in phone coordinates
+    const A = screenAngle();
+    const right = A === 90 ? [0,-1,0] : A === 270 ? [0,1,0] : A === 180 ? [-1,0,0] : [1,0,0];
+    const up    = A === 90 ? [1,0,0]  : A === 270 ? [-1,0,0] : A === 180 ? [0,-1,0] : [0,1,0];
+    const dot = (p,q) => p[0]*q[0]+p[1]*q[1]+p[2]*q[2];
+    u = [dot(dv,right), dot(dv,up), dv[2]];
+    const roll = Math.atan2(-u[0], Math.hypot(u[1],u[2])), pitch = Math.atan2(u[2], u[1]);
+    $('padAttG').setAttribute('transform', `translate(0 ${Math.max(-40,Math.min(40,(pitch-.8)*60)).toFixed(1)}) rotate(${(roll*57.3).toFixed(1)})`);
+    const now = performance.now(); if (now - last < 16) return; last = now;
+    sendFast({ t:'o', u:u.map(v=>+v.toFixed(4)), th:+thr.toFixed(3) });
+  }
+  // power slider
+  const track = $('thrTrack');
+  function setThr(clientY){ const r = track.getBoundingClientRect(); thr = Math.max(0, Math.min(1, 1 - (clientY - r.top)/r.height));
+    $('thrFill').style.height = thr*100+'%'; $('thrKnob').style.bottom = `calc(${thr*100}% - 7px)`; $('thrLbl').textContent = Math.round(thr*100)+'%';
+    sendFast({ t:'o', u, th:+thr.toFixed(3) }); }
+  track.addEventListener('touchstart', e => { e.preventDefault(); setThr(e.touches[0].clientY); }, { passive:false });
+  track.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.touches) if (t.target === track || track.contains(t.target)) { setThr(t.clientY); break; } }, { passive:false });
+  track.addEventListener('mousedown', e => setThr(e.clientY));
+  const tap = (el, fn) => { el.addEventListener('touchstart', e => { e.preventDefault(); el.classList.add('down'); fn(); if (navigator.vibrate) navigator.vibrate(12); }, { passive:false });
+    el.addEventListener('touchend', () => el.classList.remove('down')); el.addEventListener('click', fn); };
+  tap($('pFly'), () => send({ t:'go' })); tap($('pCentre'), () => send({ t:'c' })); tap($('pPause'), () => send({ t:'pause' }));
+  async function start(){
+    if (!code) { code = $('pCode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length < 4) { $('pCode').focus(); return; } }
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const p = await DeviceOrientationEvent.requestPermission();
+        if (p !== 'granted') { $('pGateTxt').textContent = 'Motion access was declined. Close Safari fully, reopen the link and tap Allow.'; return; }
+      }
+    } catch(e) { $('pGateTxt').textContent = "Couldn't get motion access: " + e.message; return; }
+    window.addEventListener('deviceorientation', onOrient);
+    started = true; document.body.classList.add('started'); $('pGate').style.display = 'none';
+    try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch(e){}
+    setTimeout(() => { if (!gotOrient) msg('No tilt data from this phone. Open the link over https.'); }, 2500);
+    connect();
+  }
+  $('pConnect').addEventListener('click', start);
+  document.addEventListener('visibilitychange', async () => { if (!document.hidden && started) { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch(e){} if (!conn || !conn.open) connect(); } });
+}
+</script>
+
+<!-- Calibrate -->
+<div id="calib" class="card hidden">
+  <h2 id="calTitle">Show me your hands!</h2>
+  <p id="calText">Hold your plane hand flat and level, like a plane flying straight.</p>
+  <div class="handrow">
+    <div class="hand" id="calFlight">✈ Plane hand</div>
+    <div class="hand" id="calThr">🤏 Power hand</div>
+  </div>
+  <svg id="calPlane" viewBox="-110 -65 220 130">
+    <g id="calPlaneG"><path d="M-62 4 L-8 -2 L-4 -10 L4 -10 L8 -2 L62 4 L62 9 L8 7 L4 22 L-4 22 L-8 7 L-62 9 Z" fill="#ff7a3d" stroke="#2b2340" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="0" cy="-3" r="4" fill="#2b2340"/></g>
+  </svg>
+  <div class="prog"><i id="calProg"></i></div>
+  <div class="steps" id="calSteps"></div>
+  <div class="big hidden" id="calCount">3</div>
+  <div class="btnrow">
+    <button class="btn ghost" id="calKeys">Use keyboard</button>
+    <button class="btn ghost" id="calBack">Back to hangar</button>
+  </div>
+  <button class="linkbtn" id="calSkip">Skip the warm-up</button>
+  <div id="calSaved" class="hidden" style="margin-top:10px;font-size:15px;color:var(--ink2)">
+    <span id="calSavedTxt"></span> <button class="linkbtn" id="calRedo" style="margin:0 0 0 6px">Redo warm-up</button>
+  </div>
+</div>
+
+<!-- Camera check -->
+<div id="camcheck" class="card hidden" style="width:min(640px,calc(100% - 32px))">
+  <h2>Camera check</h2>
+  <p>Sit where you'll play and hold both hands up like you're flying.</p>
+  <canvas id="ccBig" width="560" height="420" style="width:100%;border-radius:18px;background:#2b2340;margin-top:8px;display:block"></canvas>
+  <p id="ccMsg" style="font-weight:600;color:var(--ink);font-size:19px;margin-top:12px">Looking for your hands…</p>
+  <div class="btnrow">
+    <button class="btn" id="ccGo">Looks good, let's fly</button>
+    <button class="btn ghost" id="ccBack">Back to hangar</button>
+  </div>
+</div>
+
+<!-- Warm-up question -->
+<div id="askwarm" class="card hidden">
+  <h2>Do you want to calibrate?</h2>
+  <p id="awText"></p>
+  <div class="btnrow">
+    <button class="btn" id="awYes">Yes, warm up</button>
+    <button class="btn ghost" id="awNo">No, use saved</button>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="pause" class="card hidden">
+  <h2>Paused</h2>
+  <p id="pauseMsg">Hold up two stop palms ✋✋ to keep flying.</p>
+  <div class="btnrow">
+    <button class="btn" id="pResume">Keep flying</button>
+    <button class="btn ghost" id="pCal">Recalibrate</button>
+    <button class="btn ghost" id="pWarm">Redo warm-up</button>
+    <button class="btn ghost" id="pHangar">Hangar</button>
+  </div>
+</div>
+
+<!-- Game over -->
+<div id="over" class="card hidden">
+  <h2 id="oTitle">Crashed!</h2>
+  <p id="oSub"></p>
+  <div class="result">
+    <div><b id="oRings">0</b><span>Rings</span></div>
+    <div><b id="oScore">0</b><span>Score</span></div>
+    <div><b id="oBest">0</b><span>Best</span></div>
+  </div>
+  <div class="newbest hidden" id="oNew">New best score!</div>
+  <div class="btnrow">
+    <button class="btn" id="oAgain">Fly again</button>
+    <button class="btn ghost" id="oHangar">Hangar</button>
+  </div>
+</div>
+
+<video id="video" playsinline muted style="display:none"></video>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+if (!IS_PAD) {
+
+const MP_VER = '0.10.14';
+const MP_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
+const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const damp = (a,b,k,dt) => lerp(a, b, 1 - Math.exp(-k*dt));
+const smooth = (e0,e1,x) => { const t = clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); };
+const rand = (a=0,b=1) => a + Math.random()*(b-a);
+function hash2(x,y){ let h=(Math.imul(x|0,374761393)+Math.imul(y|0,668265263))|0; h=Math.imul(h^(h>>>13),1274126177); h^=h>>>16; return (h>>>0)/4294967296; }
+function vnoise(x,y){ const xi=Math.floor(x), yi=Math.floor(y), xf=x-xi, yf=y-yi; const u=xf*xf*(3-2*xf), v=yf*yf*(3-2*yf);
+  return lerp(lerp(hash2(xi,yi),hash2(xi+1,yi),u), lerp(hash2(xi,yi+1),hash2(xi+1,yi+1),u), v); }
+function fbm(x,y){ let s=0,a=.5,f=1; for(let i=0;i<5;i++){ s+=a*vnoise(x*f,y*f); f*=2.03; a*=.5; } return s/.96875; }
+function mulberry(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const store = {
+  get(k,d){ try{ const v=localStorage.getItem('skyhands-'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem('skyhands-'+k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ================= terrain function ================= */
+function baseH(x,z){
+  const n = fbm(x*.0017+11, z*.0017-7);
+  const m = vnoise(x*.0005+40, z*.0005+90);
+  let h = (n-.40)*260*(.5+m*1.3);
+  h += Math.max(0, fbm(x*.004+3, z*.004+5)-.55)*140*m;
+  const d = Math.hypot(x,z);
+  if (d < 420) h = lerp(16+(n-.5)*14, h, smooth(170,420,d));
+  return h;
+}
+// runways: sites picked where the ground is flattest near each target
+const RW_LEN = 320, RW_WID = 32;
+const RUNWAYS = [];
+(function siteRunways(){
+  const targets = [[0,-40,0],[1500,-1300,.7],[-1700,-1000,-.4],[400,-2700,1.3],[-1000,1900,.2],[2300,800,-1.1],[-2600,600,.9]];
+  const rng = mulberry(4242);
+  for (const [tx,tz,ty] of targets){
+    let best = null;
+    const tries = tx===0 && tz===-40 ? 1 : 60;
+    for (let k=0;k<tries;k++){
+      const cx = tx + (k ? (rng()-.5)*800 : 0), cz = tz + (k ? (rng()-.5)*800 : 0), yaw = ty + (k ? (rng()-.5)*1.2 : 0);
+      const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+      const hs = [];
+      for (let u=-1;u<=1;u+=.25) for (const v of [-1,0,1]) hs.push(baseH(cx + dx*u*RW_LEN*.6 - dz*v*RW_WID, cz + dz*u*RW_LEN*.6 + dx*v*RW_WID));
+      const mean = hs.reduce((a,b)=>a+b,0)/hs.length, vari = hs.reduce((a,b)=>a+(b-mean)**2,0)/hs.length;
+      const score = vari + (mean < 4 ? 5000 : 0) + (mean > 110 ? (mean-110)*20 : 0);
+      if (!best || score < best.score) best = {x:cx, z:cz, yaw, dx, dz, h:Math.max(mean, 5), score};
+    }
+    RUNWAYS.push(best);
+  }
+})();
+function runwayLocal(R, x, z){ const ox = x-R.x, oz = z-R.z; return { u: ox*R.dx + oz*R.dz, v: -ox*R.dz + oz*R.dx }; }
+function terrainH(x,z){
+  let h = baseH(x,z);
+  for (const R of RUNWAYS){
+    const ox = x-R.x, oz = z-R.z; if (ox*ox+oz*oz > 360000) continue;
+    const {u,v} = runwayLocal(R,x,z);
+    const d = Math.hypot(Math.max(Math.abs(u)-(RW_LEN/2+40),0), Math.max(Math.abs(v)-(RW_WID/2+30),0));
+    if (d < 90) h = lerp(R.h, h, smooth(0,90,d));
+  }
+  return h;
+}
+function runwayAt(x, z, mu=0, mv=0){
+  for (const R of RUNWAYS){ const {u,v} = runwayLocal(R,x,z); if (Math.abs(u) < RW_LEN/2+mu && Math.abs(v) < RW_WID/2+mv) return R; }
+  return null;
+}
+const groundH = (x,z) => Math.max(terrainH(x,z), 0);
+
+/* ================= renderer & scene ================= */
+const canvas = $('game');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+const FOG = new THREE.Color('#f4c9a6');
+scene.fog = new THREE.Fog(FOG, 320, 1150);
+scene.background = FOG;
+const camera = new THREE.PerspectiveCamera(64, innerWidth/innerHeight, .5, 5000);
+
+const sunDir = new THREE.Vector3(-.65, .42, -.62).normalize();
+const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 16), new THREE.ShaderMaterial({
+  side:THREE.BackSide, depthWrite:false, fog:false,
+  uniforms:{ top:{value:new THREE.Color('#3f78c9')}, mid:{value:new THREE.Color('#93bde6')}, hor:{value:FOG.clone()},
+             sunD:{value:sunDir}, sunC:{value:new THREE.Color('#fff0c4')} },
+  vertexShader:`varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`uniform vec3 top,mid,hor,sunC; uniform vec3 sunD; varying vec3 vD;
+    void main(){ float h=vD.y; vec3 c=mix(hor,mid,smoothstep(0.,.22,h)); c=mix(c,top,smoothstep(.22,.85,h)); if(h<0.) c=hor;
+      float s=max(dot(normalize(vD),normalize(sunD)),0.); c+=sunC*(pow(s,900.)*2.5+pow(s,12.)*.35);
+      gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+}));
+sky.renderOrder = -1;
+scene.add(sky);
+
+scene.add(new THREE.HemisphereLight('#d4e6ff', '#6f7c48', 1.15));
+const sun = new THREE.DirectionalLight('#ffd7a3', 2.7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-110,right:110,top:110,bottom:-110,near:1,far:900});
+sun.shadow.bias = -.0004; sun.shadow.normalBias = .6;
+scene.add(sun, sun.target);
+
+/* ================= terrain chunks ================= */
+const CHUNK = 500, SEG = 34, RAD = 2;
+const groundMat = new THREE.MeshStandardMaterial({vertexColors:true, flatShading:true, roughness:1, metalness:0});
+const COL = {
+  bed:new THREE.Color('#c8b68a'), sand:new THREE.Color('#ead59b'), grass:new THREE.Color('#93c452'),
+  grass2:new THREE.Color('#68a645'), forest:new THREE.Color('#4a7d3b'), rock:new THREE.Color('#a08a79'),
+  rock2:new THREE.Color('#7f6f66'), snow:new THREE.Color('#f6f3ee')
+};
+const tmpC = new THREE.Color();
+function groundColor(h, ny, r){
+  if (h < 1.5) tmpC.copy(h < -2 ? COL.bed : COL.sand);
+  else if (ny < .78 && h > 25) tmpC.copy(r > .5 ? COL.rock : COL.rock2);
+  else if (h < 45) tmpC.copy(COL.grass).lerp(COL.grass2, r*.6);
+  else if (h < 115) tmpC.copy(COL.grass2).lerp(COL.forest, r);
+  else if (h < 165) tmpC.copy(r > .4 ? COL.rock : COL.rock2);
+  else tmpC.copy(COL.snow);
+  const j = (r-.5)*.06; tmpC.r += j; tmpC.g += j; tmpC.b += j*.5;
+  return tmpC;
+}
+const trunkGeo = new THREE.CylinderGeometry(.5,.75,4,5).translate(0,2,0);
+const pineGeo = new THREE.ConeGeometry(3.2,9,6).translate(0,8,0);
+const roundGeo = new THREE.IcosahedronGeometry(3.6,0).translate(0,6.5,0);
+const trunkMat = new THREE.MeshStandardMaterial({color:'#7a5536', flatShading:true, roughness:1});
+const leafMat = new THREE.MeshStandardMaterial({color:'#ffffff', flatShading:true, roughness:1});
+const MAXT = 90;
+const chunks = new Map();
+const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s4 = new THREE.Vector3(), p4 = new THREE.Vector3(), yAx = new THREE.Vector3(0,1,0);
+
+function makeChunk(){
+  const c = { mesh:new THREE.Mesh(new THREE.BufferGeometry(), groundMat),
+    trunks:new THREE.InstancedMesh(trunkGeo, trunkMat, MAXT),
+    pines:new THREE.InstancedMesh(pineGeo, leafMat, MAXT),
+    rounds:new THREE.InstancedMesh(roundGeo, leafMat, MAXT), cx:null, cz:null };
+  c.mesh.receiveShadow = true;
+  for (const im of [c.trunks, c.pines, c.rounds]) { im.castShadow = true; im.receiveShadow = true; im.setColorAt(0, new THREE.Color()); scene.add(im); }
+  scene.add(c.mesh);
+  return c;
+}
+const leafCols = ['#4f8f3f','#5fa548','#3f7a3a','#78b04b','#2f6b3a'].map(c=>new THREE.Color(c));
+const autumn = ['#e0a03a','#d9733a'].map(c=>new THREE.Color(c));
+function buildChunk(c, cx, cz){
+  c.cx = cx; c.cz = cz;
+  const ox = cx*CHUNK, oz = cz*CHUNK;
+  const g = new THREE.PlaneGeometry(CHUNK, CHUNK, SEG, SEG); g.rotateX(-Math.PI/2);
+  const p = g.attributes.position;
+  for (let i=0;i<p.count;i++) p.setY(i, terrainH(p.getX(i)+ox, p.getZ(i)+oz));
+  const ng = g.toNonIndexed(); g.dispose();
+  ng.computeVertexNormals();
+  const pos = ng.attributes.position, nor = ng.attributes.normal;
+  const col = new Float32Array(pos.count*3);
+  for (let f=0; f<pos.count; f+=3){
+    const h = (pos.getY(f)+pos.getY(f+1)+pos.getY(f+2))/3;
+    const r = hash2(Math.floor((pos.getX(f)+ox)*.7), Math.floor((pos.getZ(f)+oz)*.7));
+    const cc = groundColor(h, nor.getY(f), r);
+    for (let k=0;k<3;k++){ col[(f+k)*3]=cc.r; col[(f+k)*3+1]=cc.g; col[(f+k)*3+2]=cc.b; }
+  }
+  ng.setAttribute('color', new THREE.BufferAttribute(col,3));
+  c.mesh.geometry.dispose(); c.mesh.geometry = ng;
+  c.mesh.position.set(ox, 0, oz);
+  // trees
+  const rng = mulberry((cx*73856093) ^ (cz*19349663));
+  let nt=0, np=0, nr=0;
+  for (let k=0; k<160 && nt<MAXT; k++){
+    const wx = ox + (rng()-.5)*CHUNK, wz = oz + (rng()-.5)*CHUNK;
+    const h = terrainH(wx,wz);
+    if (h < 4 || h > 150) continue;
+    if (runwayAt(wx, wz, 60, 45)) continue;
+    if (vnoise(wx*.006+9, wz*.006+2) < .42) continue;
+    const sl = Math.abs(terrainH(wx+3,wz)-h) + Math.abs(terrainH(wx,wz+3)-h);
+    if (sl > 3.2) continue;
+    const s = .8 + rng()*.9;
+    q4.setFromAxisAngle(yAx, rng()*6.28);
+    s4.set(s,s,s); p4.set(wx,h-.5,wz);
+    m4.compose(p4,q4,s4);
+    c.trunks.setMatrixAt(nt, m4); c.trunks.setColorAt(nt, tmpC.set('#ffffff'));
+    const lc = rng() < .1 ? autumn[(rng()*2)|0] : leafCols[(rng()*leafCols.length)|0];
+    if (h > 60 || rng() < .55) { c.pines.setMatrixAt(np, m4); c.pines.setColorAt(np, lc); np++; }
+    else { c.rounds.setMatrixAt(nr, m4); c.rounds.setColorAt(nr, lc); nr++; }
+    nt++;
+  }
+  for (const [im,n] of [[c.trunks,nt],[c.pines,np],[c.rounds,nr]]) {
+    im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.computeBoundingSphere();
+  }
+}
+const chunkPool = [];
+for (let i=0;i<(2*RAD+1)**2;i++) chunkPool.push(makeChunk());
+let centreCX = null, centreCZ = null;
+const rebuildQueue = [];
+function updateChunks(x, z, immediate=false){
+  const ccx = Math.round(x/CHUNK), ccz = Math.round(z/CHUNK);
+  if (ccx === centreCX && ccz === centreCZ) { if (rebuildQueue.length) { const [c,a,b] = rebuildQueue.shift(); buildChunk(c,a,b); } return; }
+  centreCX = ccx; centreCZ = ccz;
+  const need = new Set();
+  for (let i=-RAD;i<=RAD;i++) for (let j=-RAD;j<=RAD;j++) need.add((ccx+i)+','+(ccz+j));
+  const free = [];
+  for (const c of chunkPool) { const k = c.cx+','+c.cz; if (c.cx===null || !need.has(k)) free.push(c); else need.delete(k); }
+  rebuildQueue.length = 0;
+  const keys = [...need].sort((a,b)=>{ const [ax,az]=a.split(',').map(Number),[bx,bz]=b.split(',').map(Number); return Math.hypot(ax-ccx,az-ccz)-Math.hypot(bx-ccx,bz-ccz); });
+  keys.forEach((k,i)=>{ const [a,b]=k.split(',').map(Number); const c=free[i]; if(!c) return; if (immediate || i===0) buildChunk(c,a,b); else rebuildQueue.push([c,a,b]); });
+}
+
+/* water */
+const water = new THREE.Mesh(new THREE.PlaneGeometry(2800,2800,1,1).rotateX(-Math.PI/2),
+  new THREE.MeshStandardMaterial({color:'#3fa3c8', roughness:.25, metalness:.15, transparent:true, opacity:.9}));
+water.receiveShadow = true; water.position.y = .2;
+scene.add(water);
+
+/* runway meshes */
+function buildRunways(){
+  const asphalt = new THREE.MeshStandardMaterial({color:'#5a5d63', roughness:.95});
+  const marks = [], lights = [];
+  const unit = new THREE.BoxGeometry(1,1,1);
+  for (const R of RUNWAYS){
+    const g = new THREE.Group(); g.position.set(R.x, R.h, R.z); g.rotation.y = R.yaw; scene.add(g);
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(RW_WID, RW_LEN).rotateX(-Math.PI/2), asphalt); strip.position.y = .15; strip.receiveShadow = true; g.add(strip);
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(RW_WID+14, RW_LEN+20).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({color:'#9aa86e', roughness:1})); pad.position.y = .08; pad.receiveShadow = true; g.add(pad);
+    const add = (x,z,w,l) => marks.push([g, x, z, w, l]);
+    for (let z=-RW_LEN/2+40; z<RW_LEN/2-40; z+=24) add(0, z, .7, 11);              // centre dashes
+    add(-RW_WID/2+1, 0, .6, RW_LEN-4); add(RW_WID/2-1, 0, .6, RW_LEN-4);              // edge lines
+    for (const end of [-1,1]) for (let i=0;i<4;i++) for (const sd of [-1,1]) add(sd*(3+i*3.2), end*(RW_LEN/2-14), 1.6, 18); // threshold bars
+    for (let z=-RW_LEN/2; z<=RW_LEN/2; z+=32) for (const sd of [-1,1]) lights.push([g, sd*(RW_WID/2+1.5), z, Math.abs(z) > RW_LEN/2-5 ? '#4cff7a' : '#fff1c2']);
+    // windsock
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,7,5), M('#dddddd')); pole.position.set(RW_WID/2+18, 3.5, -RW_LEN/2+30); g.add(pole);
+    const sock = new THREE.Mesh(new THREE.ConeGeometry(.9,4,8,1,true).rotateZ(Math.PI/2), M('#ff7a3d',{side:THREE.DoubleSide})); sock.position.set(RW_WID/2+20, 6.6, -RW_LEN/2+30); g.add(sock);
+    // little hangar
+    const hg = new THREE.Group(); hg.position.set(-(RW_WID/2+34), 0, 40); hg.rotation.y = Math.PI/2; g.add(hg);
+    const shed = new THREE.Mesh(new THREE.BoxGeometry(26,7,20), M('#d9d2c3')); shed.position.y = 3.5; shed.castShadow = shed.receiveShadow = true; hg.add(shed);
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(10.5,10.5,26.4,10,1,false,0,Math.PI).rotateZ(Math.PI/2), M('#b5543a')); roof.position.y = 7; roof.scale.set(1,.45,1); roof.castShadow = true; hg.add(roof);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(14,6,.3), M('#4a4f57')); door.position.set(0,3,10.1); hg.add(door);
+  }
+  const markMesh = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({color:'#f4f2ec', roughness:.9}), marks.length);
+  marks.forEach(([g,x,z,w,l],i)=>{ g.updateMatrixWorld(); m4.compose(p4.set(x,.2,z), q4.identity(), s4.set(w,.06,l)).premultiply(g.matrixWorld); markMesh.setMatrixAt(i, m4); });
+  markMesh.receiveShadow = true; scene.add(markMesh);
+  const lightMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.45,6,4), new THREE.MeshBasicMaterial({toneMapped:false}), lights.length);
+  lights.forEach(([g,x,z,c],i)=>{ m4.compose(p4.set(x,.6,z), q4.identity(), s4.set(1,1,1)).premultiply(g.matrixWorld); lightMesh.setMatrixAt(i, m4); lightMesh.setColorAt(i, tmpC.set(c)); });
+  scene.add(lightMesh);
+}
+
+/* clouds */
+const cloudGeo = new THREE.IcosahedronGeometry(1,0);
+const cloudMat = new THREE.MeshStandardMaterial({color:'#ffffff', emissive:'#ffe6d2', emissiveIntensity:.35, flatShading:true, roughness:1});
+const clouds = [];
+for (let i=0;i<46;i++){
+  const g = new THREE.Group();
+  const n = 4 + (Math.random()*4|0);
+  for (let k=0;k<n;k++){ const m = new THREE.Mesh(cloudGeo, cloudMat); const s = rand(9,20);
+    m.scale.set(s*rand(1,1.5), s*rand(.6,.9), s); m.position.set((k-n/2)*rand(10,16), rand(-3,5), rand(-8,8)); m.rotation.set(rand(0,3),rand(0,3),0); g.add(m); }
+  g.position.set(rand(-1300,1300), rand(170,380), rand(-1300,1300));
+  g.userData.v = rand(2,5);
+  scene.add(g); clouds.push(g);
+}
+
+/* ================= planes ================= */
+const M = (c, o={}) => new THREE.MeshStandardMaterial(Object.assign({color:c, flatShading:true, roughness:.7, metalness:.05}, o));
+function mesh(geo, mat, x=0,y=0,z=0){ const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); m.castShadow = true; return m; }
+
+function makePaper(){
+  // the classic dart folded from an A4 sheet: long pointed nose, straight trailing edge, a keel to hold it by
+  const g = new THREE.Group();
+  const V = {
+    N:[0,0,-4.2], R:[0,0,3.2], K:[0,-.75,3.0], KN:[0,-.15,-2.6],
+    LT:[-2.35,.32,3.2], RT:[2.35,.32,3.2],                  // wing tips (back corners)
+    LM:[-1.0,.1,3.2],  RM:[1.0,.1,3.2],                     // second fold line
+    LF:[-.85,.17,1.1], RF:[.85,.17,1.1]                     // folded-over layer near the nose
+  };
+  const tris = (list) => { const a=[]; list.forEach(t=>t.forEach(k=>a.push(...V[k]))); const geo=new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(a,3)); geo.computeVertexNormals(); return geo; };
+  const paper = M('#fbfbf7',{side:THREE.DoubleSide, roughness:.95});
+  const paper2 = M('#eceae2',{side:THREE.DoubleSide, roughness:.95});
+  const wings = mesh(tris([['N','LM','LT'],['N','R','LM'],['N','RM','R'],['N','RT','RM']]), paper);
+  const keel = mesh(tris([['N','KN','K'],['N','K','R']]), paper2);
+  const layer = mesh(tris([['N','LF','R'],['N','R','RF']]), paper2); layer.position.y = .025;
+  const creaseM = new THREE.LineBasicMaterial({color:'#b9b6aa'});
+  const crease = (a,b) => new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...V[a]), new THREE.Vector3(...V[b])]).translate(0,.03,0), creaseM);
+  const inner = new THREE.Group(); inner.add(wings, keel, layer, crease('N','LM'), crease('N','RM'), crease('N','LF'), crease('N','RF'));
+  inner.scale.setScalar(1.3); g.add(inner);
+  return { group:g, tips:[new THREE.Vector3(-3.05,.42,4.15), new THREE.Vector3(3.05,.42,4.15)],
+    update(dt,thr,t,sn){ inner.rotation.z = Math.sin(t*11)*.025*(.3+sn); inner.rotation.x = Math.sin(t*7.3)*.015; } };
+}
+
+// lofted low poly body: sections [z, halfWidth, halfHeight, yCentre]
+function loftGeo(sections, segs, colourAt){
+  const pos = [], col = [], c = new THREE.Color();
+  const ring = sc => { const pts = []; for (let i=0;i<segs;i++){ const a = i/segs*Math.PI*2; pts.push([Math.cos(a)*sc[1], sc[3]+Math.sin(a)*sc[2], sc[0]]); } return pts; };
+  const tri = (a,b,d) => { pos.push(...a,...b,...d); const cx=(a[0]+b[0]+d[0])/3, cy=(a[1]+b[1]+d[1])/3, cz=(a[2]+b[2]+d[2])/3; colourAt(cx,cy,cz,c); for (let k=0;k<3;k++) col.push(c.r,c.g,c.b); };
+  const rings = sections.map(ring);
+  for (let k=0;k<rings.length-1;k++){ const A=rings[k], B=rings[k+1]; for (let i=0;i<segs;i++){ const j=(i+1)%segs; tri(A[i],B[i],B[j]); tri(A[i],B[j],A[j]); } }
+  for (const [R,sc] of [[rings[0],sections[0]],[rings[rings.length-1],sections[sections.length-1]]]) { const ctr=[0,sc[3],sc[0]]; for (let i=0;i<segs;i++) tri(ctr,R[i],R[(i+1)%segs]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col,3)); g.computeVertexNormals();
+  return g;
+}
+
+function makeSpitfire(){
+  const g = new THREE.Group();
+  const CG = new THREE.Color('#4a5a37'), CO = new THREE.Color('#6d7266'), CU = new THREE.Color('#a8afac'), CS = new THREE.Color('#c6d4ae');
+  const green = M('#4a5a37'), grey = M('#a8afac'), dark = M('#24211f',{roughness:.5}), black = M('#1b1b1b',{roughness:.4,metalness:.3});
+  const glass = M('#a8dcff',{roughness:.05,metalness:.3,transparent:true,opacity:.7});
+  // fuselage: long Merlin nose, oval body, slim tapering tail
+  // Mk IX profile: long slim Merlin nose, top line sloping gently down to a high-set spinner, deep chin, belly lowest under the wing
+  const sec = [[-4.55,.33,.34,.14],[-4.2,.39,.45,.08],[-3.4,.43,.56,.02],[-2.4,.45,.63,.0],[-1.4,.5,.68,.02],[-.4,.52,.7,.02],[.6,.48,.64,.06],[1.6,.4,.55,.12],[2.7,.3,.45,.18],[3.6,.2,.35,.24],[4.4,.1,.25,.3],[4.75,.03,.13,.33]];
+  const body = mesh(loftGeo(sec, 12, (x,y,z,c) => {
+    if (z > 2.9 && z < 3.3) return c.copy(CS);                            // sky band
+    if (y < -.15 + z*.04) return c.copy(CU);                              // grey underside
+    return c.copy(vnoise(x*1.6+z*.55+3, z*.8) > .52 ? CO : CG);            // camo top
+  }), M('#ffffff',{vertexColors:true, side:THREE.DoubleSide}));
+  g.add(body);
+  // spinner + four-blade prop with yellow tips
+  const spPts = []; for (let i=0;i<=10;i++){ const u=i/10; spPts.push(new THREE.Vector2(.34*Math.pow(1-Math.pow(u,1.7),.55)+.001, u*1.35)); }
+  g.add(mesh(new THREE.LatheGeometry(spPts, 14).rotateX(-Math.PI/2), black, 0,.14,-4.55));
+  const prop = new THREE.Group(); prop.position.set(0,.14,-4.75);
+  for (let i=0;i<4;i++){ const b = new THREE.Group(); b.add(mesh(new THREE.BoxGeometry(.26,1.85,.05).translate(0,1.0,0), black), mesh(new THREE.BoxGeometry(.24,.26,.055).translate(0,2.05,0), M('#f2c230'))); b.rotation.z = i*Math.PI/2; prop.add(b); }
+  const blur = new THREE.Mesh(new THREE.CircleGeometry(2.15,28), new THREE.MeshBasicMaterial({color:'#d8d2c4', transparent:true, opacity:.15, side:THREE.DoubleSide, depthWrite:false}));
+  blur.position.set(0,.14,-4.78); g.add(prop, blur);
+  // six exhaust stubs per side, high on the cowling, with the small hump behind them
+  for (const sx of [-1,1]) for (let i=0;i<6;i++){ const e = mesh(new THREE.BoxGeometry(.13,.12,.2), dark, sx*(.42+i*.008),.34,-3.95+i*.25); e.rotation.x = .35; g.add(e); }
+  const hump = mesh(new THREE.SphereGeometry(1,10,6,0,Math.PI*2,0,Math.PI/2), M('#4a5a37'), 0,.55,-2.2); hump.scale.set(.32,.1,.7); g.add(hump);
+  // carburettor air intake under the chin
+  const intake = mesh(new THREE.BoxGeometry(.3,.26,1.1), M('#4a4f4a'), 0,-.62,-2.75); g.add(intake);
+  g.add(mesh(new THREE.BoxGeometry(.24,.18,.04), dark, 0,-.62,-3.31));
+  // teardrop bubble canopy with frame
+  const can = mesh(new THREE.SphereGeometry(1,12,8,0,Math.PI*2,0,Math.PI/2), glass, 0,.64,-.4); can.scale.set(.36,.4,1.0); g.add(can);
+  const wsc = mesh(new THREE.BoxGeometry(.6,.4,.05), glass, 0,.84,-1.32); wsc.rotation.x = -.6; g.add(wsc);
+  // elliptical wing (straight spar at 30% chord), dihedral, grey underside, camo top
+  const wingShape = (span, root, ff, n=16) => { const sh = new THREE.Shape();
+    const ch = x => root*Math.sqrt(Math.max(0, 1-(x/(span*1.01))**2));
+    sh.moveTo(0, root*ff); for (let i=1;i<=n;i++){ const x=span*i/n; sh.lineTo(x, ch(x)*ff); }
+    for (let i=n;i>=0;i--){ const x=span*i/n; sh.lineTo(x, -ch(x)*(1-ff)); } return sh; };
+  const ws = wingShape(5.6, 2.4, .3);
+  const under = new THREE.ExtrudeGeometry(ws,{depth:.13,bevelEnabled:false}).rotateX(-Math.PI/2);
+  const top = new THREE.ShapeGeometry(ws).rotateX(-Math.PI/2).translate(0,.135,0);
+  const patch = new THREE.Shape(); patch.moveTo(.6,.5); patch.lineTo(2.2,.4); patch.lineTo(3.4,-.2); patch.lineTo(2.6,-.9); patch.lineTo(1.3,-.6); patch.lineTo(.6,-1.1); patch.lineTo(.6,.5);
+  const patchG = new THREE.ShapeGeometry(patch).rotateX(-Math.PI/2).translate(0,.14,0);
+  for (const sx of [-1,1]) {
+    const w = new THREE.Group(); w.position.set(0,-.52,-1.4); w.rotation.z = sx*.1;
+    const mk = (geo, mat) => { const gg = geo.clone(); if (sx<0) gg.scale(-1,1,1); return mesh(gg, mat); };
+    w.add(mk(under, grey), mk(top, M('#4a5a37',{side:THREE.DoubleSide})), mk(patchG, M('#6d7266',{side:THREE.DoubleSide})));
+    const ry = .15, rz = .36;
+    w.add(mesh(new THREE.CylinderGeometry(.55,.55,.01,16), M('#283f78'), sx*3.7,ry,rz), mesh(new THREE.CylinderGeometry(.24,.24,.01,14), M('#b8323a'), sx*3.7,ry+.006,rz));
+    w.add(mesh(new THREE.BoxGeometry(.36,.26,1.2), grey, sx*1.9,-.12,-.1));                 // radiator
+    w.add(mesh(new THREE.BoxGeometry(.05,.05,.5), dark, sx*3.0,.06,-.95));                   // cannon
+    g.add(w);
+  }
+  // fuselage roundels (yellow ring)
+  for (const sx of [-1,1]) [['#e8c33a',.44],['#283f78',.38],['#f2eee2',.22],['#b8323a',.13]].forEach(([c,r],i)=>{
+    g.add(mesh(new THREE.CylinderGeometry(r,r,.01,16).rotateZ(Math.PI/2), M(c), sx*(.41+i*.004),.16,1.9)); });
+  // rounded fin and rudder
+  const fin = new THREE.Shape(); [[0,0],[1.25,0],[1.28,.5],[1.2,.95],[1.0,1.25],[.7,1.38],[.45,1.3],[.25,1.0],[.1,.5]].forEach(([x,y],i)=> i? fin.lineTo(x,y) : fin.moveTo(x,y));
+  g.add(mesh(new THREE.ExtrudeGeometry(fin,{depth:.1,bevelEnabled:false}).rotateY(-Math.PI/2).translate(.05,0,0), green, 0,.5,3.5));
+  // elliptical tailplane
+  const tp = new THREE.Shape(); const tch = x => .95*Math.sqrt(Math.max(0,1-(x/1.67)**2));
+  tp.moveTo(-1.65, 0); for (let i=0;i<=16;i++){ const x=-1.65+3.3*i/16; tp.lineTo(x, tch(x)*.4); } for (let i=16;i>=0;i--){ const x=-1.65+3.3*i/16; tp.lineTo(x, -tch(x)*.6); }
+  g.add(mesh(new THREE.ExtrudeGeometry(tp,{depth:.08,bevelEnabled:false}).rotateX(-Math.PI/2), green, 0,.3,4.05));
+  const gear = makeGear([[-1.05,-1.55,-1.9],[1.05,-1.55,-1.9]], .34, grey, sx=>[sx*.75,-.55,-1.85]); g.add(gear);
+  return { group:g, gear, tips:[new THREE.Vector3(-5.55,.05,-1.3), new THREE.Vector3(5.55,.05,-1.3)],
+    update(dt,thr){ prop.rotation.z += dt*(18+thr*80); blur.material.opacity = .06 + thr*.22; } };
+}
+
+// landing gear: wheels at given points, legs up to the given attach point
+function makeGear(wheels, r, legMat, attach){
+  const g = new THREE.Group(); g.visible = false;
+  const tyre = M('#1e1e1e',{roughness:.9});
+  for (const [x,y,z] of wheels){
+    g.add(mesh(new THREE.CylinderGeometry(r,r,.22,12).rotateZ(Math.PI/2), tyre, x,y,z));
+    const [ax,ay,az] = attach(Math.sign(x)||1, x);
+    const a = new THREE.Vector3(ax,ay,az), b = new THREE.Vector3(x,y,z), mid = a.clone().add(b).multiplyScalar(.5);
+    const leg = mesh(new THREE.CylinderGeometry(.06,.06,a.distanceTo(b),5), legMat, mid.x, mid.y, mid.z);
+    leg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), a.clone().sub(b).normalize()); g.add(leg);
+  }
+  return g;
+}
+
+function makeBandPlane(){
+  const g = new THREE.Group();
+  const balsa = M('#e8cf9c',{roughness:.9}), tissue = M('#fbf5e6',{side:THREE.DoubleSide,roughness:.9}), red = M('#e8505b'), blue = M('#3d8bd9',{side:THREE.DoubleSide}), wire = M('#9aa0a6',{metalness:.6,roughness:.3});
+  g.add(mesh(new THREE.BoxGeometry(.16,.24,7), balsa, 0,0,0));                                  // stick fuselage
+  g.add(mesh(new THREE.BoxGeometry(.34,.34,.4), red, 0,0,-3.6));                                // nose bearing
+  g.add(mesh(new THREE.BoxGeometry(.12,.75,.9), balsa, 0,.45,-1.1));                           // wing pylon
+  for (const sx of [-1,1]) {                                                                  // parasol wing with dihedral
+    const w = new THREE.Group(); w.position.set(0,.85,-1.1); w.rotation.z = sx*.14;
+    w.add(mesh(new THREE.BoxGeometry(4.2,.05,1.5).translate(sx*2.1,0,0), tissue));
+    w.add(mesh(new THREE.BoxGeometry(.7,.06,1.5).translate(sx*3.85,.005,0), red));
+    w.add(mesh(new THREE.BoxGeometry(4.2,.08,.08).translate(sx*2.1,.02,-.72), balsa));
+    g.add(w);
+  }
+  g.add(mesh(new THREE.BoxGeometry(2.8,.04,.85), tissue, 0,.15,3.1));
+  g.add(mesh(new THREE.BoxGeometry(.04,.95,.75), blue, 0,.6,3.2));
+  const prop = new THREE.Group(); prop.position.set(0,0,-3.9);
+  for (let i=0;i<2;i++){ const b = mesh(new THREE.BoxGeometry(.42,1.5,.05).translate(0,.85,0), red); b.rotation.set(0,.35,i*Math.PI); prop.add(b); }
+  prop.add(mesh(new THREE.SphereGeometry(.14,8,6), red));
+  g.add(prop);
+  g.add(mesh(new THREE.TorusGeometry(.13,.025,4,10), wire, 0,-.25,2.9));
+  // the twisted rubber band: two strands sagging under the stick
+  const strand = off => new THREE.CatmullRomCurve3([new THREE.Vector3(off,-.18,-3.5), new THREE.Vector3(off,-.42,-1.5), new THREE.Vector3(off,-.48,.5), new THREE.Vector3(off,-.38,2.2), new THREE.Vector3(off,-.25,2.9)]);
+  const bandM = M('#a8502c',{roughness:.6});
+  const bands = [-.05,.05].map(o => { const m = mesh(new THREE.TubeGeometry(strand(o), 20, .045, 5), bandM); g.add(m); return m; });
+  const knots = [];
+  for (let i=0;i<9;i++){ const k = mesh(new THREE.SphereGeometry(.09,6,4), bandM); const t = strand(0).getPoint(.1+i*.09); k.position.copy(t); g.add(k); knots.push(k); }
+  return { group:g, tips:[new THREE.Vector3(-4.2,1.4,-1.1), new THREE.Vector3(4.2,1.4,-1.1)],
+    update(dt,thr){ prop.rotation.z += dt*thr*55; const n = Math.round((S.band ?? 1)*9); knots.forEach((k,i)=>k.visible = i < n); } };
+}
+
+function makePig(){
+  const g = new THREE.Group();
+  const pink = M('#ffb6cf',{roughness:.8,emissive:'#ff7aa8',emissiveIntensity:.18}), pink2 = M('#ff94b8',{roughness:.8,emissive:'#ff6a9a',emissiveIntensity:.18}), dark = M('#3a2a33'), white = M('#ffffff',{roughness:.9,side:THREE.DoubleSide});
+  const body = new THREE.Group(); g.add(body);
+  const torso = mesh(new THREE.IcosahedronGeometry(1,1), pink); torso.scale.set(1.25,1.1,1.65); body.add(torso);
+  const head = new THREE.Group(); head.position.set(0,.35,-1.75); body.add(head);
+  head.add(mesh(new THREE.IcosahedronGeometry(.85,1), pink));
+  head.add(mesh(new THREE.CylinderGeometry(.4,.42,.35,10).rotateX(Math.PI/2), pink2, 0,-.12,-.85));
+  for (const sx of [-1,1]) {
+    head.add(mesh(new THREE.SphereGeometry(.07,6,4), dark, sx*.14,-.12,-1.03));
+    head.add(mesh(new THREE.SphereGeometry(.11,8,6), dark, sx*.36,.22,-.68));
+    head.add(mesh(new THREE.SphereGeometry(.035,4,3), M('#ffffff'), sx*.33,.27,-.77));
+    const ear = mesh(new THREE.ConeGeometry(.3,.55,4), pink2, sx*.48,.72,-.1); ear.rotation.set(-.5,0,-sx*.5); head.add(ear);
+  }
+  const legs = [];
+  for (const [x,z] of [[-.6,-.8],[.6,-.8],[-.6,.9],[.6,.9]]) { const l = new THREE.Group(); l.position.set(x,-.75,z);
+    l.add(mesh(new THREE.CylinderGeometry(.2,.18,.6,7).translate(0,-.3,0), pink), mesh(new THREE.CylinderGeometry(.19,.19,.14,7).translate(0,-.65,0), dark)); body.add(l); legs.push(l); }
+  const tail = mesh(new THREE.TorusGeometry(.2,.06,6,14,Math.PI*1.7), pink2, 0,.45,1.72); tail.rotation.y = Math.PI/2; body.add(tail);
+  // little feathered wings
+  const wings = [];
+  for (const sx of [-1,1]) {
+    const pivot = new THREE.Group(); pivot.position.set(sx*.8,.75,-.35); g.add(pivot);
+    const sh = new THREE.Shape(); sh.moveTo(0,.4); sh.lineTo(1.2,.75); sh.lineTo(2.4,.55); sh.lineTo(2.6,.1); sh.lineTo(2.2,-.15); sh.lineTo(2.3,-.45); sh.lineTo(1.7,-.35); sh.lineTo(1.6,-.75); sh.lineTo(1.0,-.5); sh.lineTo(.8,-.9); sh.lineTo(.3,-.55); sh.lineTo(0,-.6); sh.lineTo(0,.4);
+    const geo = new THREE.ShapeGeometry(sh).rotateX(-Math.PI/2); if (sx<0) geo.scale(-1,1,1);
+    pivot.add(mesh(geo, white)); wings.push({pivot,sx});
+  }
+  let phase = 0, lastS = 0;
+  return { group:g, tips:[new THREE.Vector3(-3.3,.8,-.4), new THREE.Vector3(3.3,.8,-.4)], light:true,
+    onRing(at){ Snd.oink(); burst(at, 24, ['#f5a3bf','#ff6fa0','#ffffff'], 30, .7, .9); },
+    update(dt,thr,t){
+      const gliding = thr < .15, rate = gliding ? 0 : 7 + thr*11; phase += dt*rate;
+      const s = Math.sin(phase), amp = gliding ? .05 : .7;
+      for (const w of wings) w.pivot.rotation.z = w.sx*(gliding ? .2 : s*amp + .15);
+      body.position.y = -s*.08*(gliding?0:1);
+      legs.forEach((l,i)=> l.rotation.x = Math.sin(t*(gliding?3:12) + i*1.6)*.5);
+      tail.rotation.z = t*6;
+      head.rotation.x = Math.sin(t*2.1)*.06; head.rotation.z = Math.sin(t*1.3)*.05;
+      const ev = (!gliding && lastS > 0 && s <= 0) ? 'flap' : null; lastS = s; return ev;
+    } };
+}
+
+function makeJet(){
+  const g = new THREE.Group();
+  const body = M('#8f9ba8',{metalness:.3,roughness:.5}), dark = M('#5b6571',{metalness:.3,roughness:.5}), metal = M('#3a3f46',{metalness:.6,roughness:.35});
+  const glass = M('#ffcf6b',{roughness:.05,metalness:.6,transparent:true,opacity:.85});
+  g.add(mesh(new THREE.CylinderGeometry(.62,.72,9,8).rotateX(Math.PI/2), body, 0,0,.3));
+  g.add(mesh(new THREE.ConeGeometry(.72,3.6,8).rotateX(-Math.PI/2), body, 0,0,-6));
+  const canopy = mesh(new THREE.SphereGeometry(.5,8,6,0,Math.PI*2,0,Math.PI/2), glass, 0,.5,-3.6); canopy.scale.set(1,1,2.6); g.add(canopy);
+  const delta = new THREE.Shape(); delta.moveTo(0,2.2); delta.lineTo(4.7,-2.4); delta.lineTo(4.7,-3.2); delta.lineTo(0,-3.5); delta.lineTo(-4.7,-3.2); delta.lineTo(-4.7,-2.4); delta.lineTo(0,2.2);
+  g.add(mesh(new THREE.ExtrudeGeometry(delta,{depth:.2,bevelEnabled:false}).rotateX(-Math.PI/2), body, 0,-.25,.6));
+  const tp = new THREE.Shape(); tp.moveTo(0,.6); tp.lineTo(2.3,-.8); tp.lineTo(2.3,-1.3); tp.lineTo(0,-1.4); tp.lineTo(-2.3,-1.3); tp.lineTo(-2.3,-.8); tp.lineTo(0,.6);
+  g.add(mesh(new THREE.ExtrudeGeometry(tp,{depth:.14,bevelEnabled:false}).rotateX(-Math.PI/2), dark, 0,-.05,4.2));
+  const fin = new THREE.Shape(); fin.moveTo(0,0); fin.lineTo(2.2,0); fin.lineTo(2.3,.35); fin.lineTo(2,2.3); fin.lineTo(1.35,2.3); fin.lineTo(0,0);
+  for (const sx of [-1,1]){ const f = mesh(new THREE.ExtrudeGeometry(fin,{depth:.12,bevelEnabled:false}).rotateY(-Math.PI/2).translate(.06,0,0), dark, sx*.62,.35,2.6); f.rotation.z = -sx*.28; g.add(f);
+    const stripe = mesh(new THREE.BoxGeometry(.14,.25,.9), M('#e8505b'), sx*1.12,2.15,4.1); stripe.rotation.z = -sx*.28; g.add(stripe);
+    g.add(mesh(new THREE.BoxGeometry(.55,.75,2.4), dark, sx*.9,-.12,-1)); }
+  g.add(mesh(new THREE.CylinderGeometry(.66,.56,1,10).rotateX(Math.PI/2), metal, 0,0,5.1));
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(.5,12), new THREE.MeshBasicMaterial({color:'#ff9a3d', toneMapped:false})); glow.position.z = 5.62; g.add(glow);
+  const flameMat = new THREE.MeshBasicMaterial({color:'#ff9a3d', transparent:true, opacity:.85, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false});
+  const coreMat = new THREE.MeshBasicMaterial({color:'#bfe4ff', transparent:true, opacity:.9, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false});
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(.52,3,10,1,true).rotateX(Math.PI/2).translate(0,0,1.5), flameMat); flame.position.z = 5.6;
+  const core = new THREE.Mesh(new THREE.ConeGeometry(.3,1.6,10,1,true).rotateX(Math.PI/2).translate(0,0,.8), coreMat); core.position.z = 5.6;
+  g.add(flame, core);
+  const gear = makeGear([[-1.3,-1.15,1.2],[1.3,-1.15,1.2],[0,-1.15,-4.3]], .3, metal, (sx,x)=> x===0 ? [0,-.6,-4.3] : [sx*1.1,-.3,1.1]); g.add(gear);
+  return { group:g, gear, tips:[new THREE.Vector3(-4.7,-.15,3.6), new THREE.Vector3(4.7,-.15,3.6)],
+    update(dt,thr,t){ const ab = smooth(.55,1,thr); const fl = 1 + Math.sin(t*60)*.08 + Math.random()*.08;
+      flame.visible = core.visible = thr > .12;
+      flame.scale.set(1,1,(.25 + thr*.6 + ab*1.3)*fl); core.scale.set(1,1,(.3+ab*1.2)*fl);
+      flameMat.color.setHSL(.07 - ab*.03, 1, .55 + ab*.1); glow.material.color.setHSL(.07, 1, .45+thr*.2); } };
+}
+
+function makeBiplane(){
+  const g = new THREE.Group();
+  const red = M('#d8393b'), cream = M('#f4e7c9'), dark = M('#35302f'), wood = M('#8a5a35',{roughness:.8}), metal = M('#4a4a4a',{metalness:.5,roughness:.4});
+  g.add(mesh(new THREE.CylinderGeometry(.28,.62,6.2,8).rotateX(Math.PI/2), red, 0,0,.9));
+  g.add(mesh(new THREE.CylinderGeometry(.66,.62,1,10).rotateX(Math.PI/2), dark, 0,0,-2.6));
+  g.add(mesh(new THREE.ConeGeometry(.3,.6,8).rotateX(-Math.PI/2), cream, 0,0,-3.35));
+  const top = mesh(new THREE.BoxGeometry(10.4,.14,1.7), red, 0,1.45,-1.2), bot = mesh(new THREE.BoxGeometry(9.2,.14,1.6), red, 0,-.5,-1);
+  g.add(top, bot);
+  for (const sx of [-1,1]) {
+    for (const z of [-1.7,-.6]) g.add(mesh(new THREE.BoxGeometry(.09,1.9,.09), cream, sx*3.6,.48,z));
+    g.add(mesh(new THREE.BoxGeometry(.09,1.2,.09), cream, sx*.45,.95,-1.3));
+    g.add(mesh(new THREE.BoxGeometry(.1,1.1,.1), dark, sx*.65,-1,-1.6));
+    g.add(mesh(new THREE.CylinderGeometry(.38,.38,.2,10).rotateZ(Math.PI/2), dark, sx*.75,-1.55,-1.6));
+    g.add(mesh(new THREE.CylinderGeometry(.42,.42,.02,12), cream, sx*4.3,1.53,-1.2));
+  }
+  g.add(mesh(new THREE.BoxGeometry(3.4,.1,1.1), red, 0,.15,3.6));
+  const fin = new THREE.Shape(); fin.moveTo(0,0); fin.lineTo(1.4,0); fin.lineTo(1.3,1.2); fin.lineTo(.6,1.4); fin.lineTo(0,0);
+  g.add(mesh(new THREE.ExtrudeGeometry(fin,{depth:.1,bevelEnabled:false}).rotateY(-Math.PI/2).translate(.05,0,0), cream, 0,.2,3.1));
+  g.add(mesh(new THREE.SphereGeometry(.3,8,6), M('#7a4a2a'), 0,.62,.4));
+  g.add(mesh(new THREE.BoxGeometry(.5,.12,.18), M('#2b2340'), 0,.68,.18));
+  const scarf = mesh(new THREE.BoxGeometry(.18,.06,1.2).translate(0,0,.6), cream, .15,.42,.6); g.add(scarf);
+  const prop = new THREE.Group(); prop.position.set(0,0,-3.4);
+  for (let i=0;i<2;i++){ const b = mesh(new THREE.BoxGeometry(.24,2.2,.07).translate(0,1.1,0), wood); b.rotation.z = i*Math.PI; prop.add(b); }
+  const blur = new THREE.Mesh(new THREE.CircleGeometry(2.2,24), new THREE.MeshBasicMaterial({color:'#e8d9c2', transparent:true, opacity:.12, side:THREE.DoubleSide, depthWrite:false}));
+  blur.position.z = -3.45; g.add(prop, blur);
+  return { group:g, tips:[new THREE.Vector3(-5.2,1.45,-1.2), new THREE.Vector3(5.2,1.45,-1.2)],
+    update(dt,thr,t){ prop.rotation.z += dt*(16+thr*70); blur.material.opacity = .05+thr*.2; scarf.rotation.y = Math.sin(t*14)*.25; scarf.rotation.x = Math.sin(t*9)*.15; } };
+}
+
+function makeDragon(){
+  const g = new THREE.Group();
+  const scale = M('#3da36a',{roughness:.6}), dark = M('#2a7650',{roughness:.6}), belly = M('#f2c66d'), wingM = M('#ff8a4a',{side:THREE.DoubleSide,roughness:.8});
+  const horn = M('#f6efe0'), eyeM = new THREE.MeshBasicMaterial({color:'#ffe14a'});
+  const body = mesh(new THREE.IcosahedronGeometry(1,1), scale, 0,0,.4); body.scale.set(1.15,1,2.5); g.add(body);
+  const bel = mesh(new THREE.IcosahedronGeometry(1,1), belly, 0,-.35,.3); bel.scale.set(.9,.7,2.2); g.add(bel);
+  const neck = mesh(new THREE.CylinderGeometry(.42,.7,2.2,7).rotateX(-Math.PI/2), scale, 0,.45,-2.4); neck.rotation.x = .35; g.add(neck);
+  const head = new THREE.Group(); head.position.set(0,1.05,-3.7); g.add(head);
+  const skull = mesh(new THREE.IcosahedronGeometry(.75,0), scale); skull.scale.set(1,.85,1.2); head.add(skull);
+  const snout = mesh(new THREE.BoxGeometry(.8,.5,1.2), scale, 0,-.12,-.95); head.add(snout);
+  head.add(mesh(new THREE.BoxGeometry(.7,.14,1.1), belly, 0,-.4,-.9));
+  for (const sx of [-1,1]) {
+    const h = mesh(new THREE.ConeGeometry(.16,1,5), horn, sx*.38,.6,.35); h.rotation.x = .9; h.rotation.z = -sx*.25; head.add(h);
+    head.add(mesh(new THREE.SphereGeometry(.13,6,4), eyeM, sx*.42,.22,-.35));
+    head.add(mesh(new THREE.SphereGeometry(.06,5,4), M('#2b2340'), sx*.5,.24,-.42));
+    head.add(mesh(new THREE.SphereGeometry(.07,5,4), M('#1d4a33'), sx*.22,.05,-1.55));
+    const leg = mesh(new THREE.BoxGeometry(.3,.7,.35), dark, sx*.7,-.85,-.6); leg.rotation.x = .9; g.add(leg);
+    const leg2 = mesh(new THREE.BoxGeometry(.32,.8,.4), dark, sx*.7,-.75,1.5); leg2.rotation.x = 1.1; g.add(leg2);
+  }
+  for (let i=0;i<5;i++) g.add(mesh(new THREE.ConeGeometry(.18,.6,4), belly, 0,.95-i*.05,-1+i*.8));
+  const tail = []; let parent = g;
+  for (let i=0;i<6;i++){ const seg = new THREE.Group(); seg.position.set(0, i===0?.05:0, i===0?2.7:1);
+    const r = .55*(1-i/7); seg.add(mesh(new THREE.CylinderGeometry(r*.75,r,1.1,6).rotateX(Math.PI/2).translate(0,0,.5), i%2?dark:scale));
+    parent.add(seg); tail.push(seg); parent = seg; }
+  const tip = mesh(new THREE.OctahedronGeometry(.45,0), M('#ff8a4a'), 0,0,1.1); tip.scale.set(1,.3,1.3); parent.add(tip);
+  const wings = [];
+  for (const sx of [-1,1]){
+    const pivot = new THREE.Group(); pivot.position.set(sx*.85,.55,-.6); g.add(pivot);
+    const s = new THREE.Shape(); s.moveTo(0,.6); s.lineTo(2.6,1.1); s.lineTo(5.6,.4); s.lineTo(4.4,-.6); s.lineTo(3.9,-.3); s.lineTo(3,-1.4); s.lineTo(2.4,-1.0); s.lineTo(1.4,-2.0); s.lineTo(.9,-1.4); s.lineTo(0,-1.8); s.lineTo(0,.6);
+    const geo = new THREE.ShapeGeometry(s).rotateX(-Math.PI/2); if (sx < 0) geo.scale(-1,1,1);
+    const mem = mesh(geo, wingM); pivot.add(mem);
+    const arm = mesh(new THREE.BoxGeometry(5.6,.18,.18).translate(sx*2.8,0,0), dark, 0,.05,-.75); arm.rotation.y = sx*.1; pivot.add(arm);
+    wings.push({pivot, sx});
+  }
+  let phase = 0, lastS = 0;
+  return { group:g, tips:[new THREE.Vector3(-5.6,.55,-1), new THREE.Vector3(5.6,.55,-1)], mouth:new THREE.Vector3(0,.9,-5.2),
+    update(dt,thr,t){
+      const gliding = thr < .18;
+      const rate = gliding ? 0 : 3 + thr*8;
+      phase += dt*rate;
+      const amp = gliding ? .06 : .5 + thr*.15;
+      const s = Math.sin(phase);
+      for (const w of wings) w.pivot.rotation.z = w.sx*(gliding ? .12 + Math.sin(t*2)*.04 : s*amp + .12);
+      body.position.y = -s*.12*(gliding?0:1);
+      tail.forEach((seg,i)=>{ seg.rotation.y = Math.sin(t*2.2 - i*.6)*.12; seg.rotation.x = Math.sin(t*1.7 - i*.5)*.05; });
+      head.rotation.y = Math.sin(t*.9)*.08;
+      const ev = (!gliding && lastS > 0 && s <= 0) ? 'flap' : null; lastS = s;
+      return ev;
+    } };
+}
+
+const PLANES = [
+  { id:'paper', name:'Paper Dart', desc:'Slow, floaty and easy. Rides the breeze.', make:makePaper, engine:'paper',
+    min:16, max:46, accel:1.6, turn:1.15, pitchMax:.62, gravity:7, glide:true,
+    camDist:15, gap:150, ringR:12, ringTime:7, stats:[.25,.95,1] },
+  { id:'band', name:'Rubber Band Plane', desc:'A wind-up balsa flyer. Power runs down the band, so glide and fly through rings to wind it back up!', make:makeBandPlane, engine:'prop3', band:true,
+    min:14, max:44, accel:1.5, turn:1.15, pitchMax:.65, gravity:6, glide:true,
+    camDist:14, gap:150, ringR:12, ringTime:7, stats:[.2,.9,.95] },
+  { id:'bi', name:'Stunt Biplane', desc:'Slow and super agile. Can loop-the-loop when loops are switched on.', make:makeBiplane, engine:'prop2', loops:true,
+    min:24, max:68, accel:1.4, turn:1.3, pitchMax:.8, gravity:8, glide:false,
+    camDist:17, gap:190, ringR:12, ringTime:6.5, stats:[.4,1,.6] },
+  { id:'spit', name:'Spitfire', desc:'A classic propeller fighter. Nimble and loud!', make:makeSpitfire, engine:'prop',
+    min:30, max:95, accel:1.2, turn:1.0, pitchMax:.72, gravity:9, glide:false,
+    camDist:19, gap:240, ringR:12, ringTime:6, stats:[.55,.75,.45] },
+  { id:'jet', name:'Jet', desc:'Super fast. Pinch wide for afterburners!', make:makeJet, engine:'jet',
+    min:55, max:190, accel:.9, turn:.85, pitchMax:.7, gravity:11, glide:false,
+    camDist:23, gap:400, ringR:14, ringTime:5, stats:[1,.55,.15] },
+  { id:'dragon', name:'Dragon', desc:'Pinch for faster flaps, ease off to glide. Breathes fire through rings!', make:makeDragon, engine:'dragon', loops:true,
+    min:22, max:78, accel:1.3, turn:1.2, pitchMax:.75, gravity:8, glide:true,
+    camDist:20, gap:210, ringR:13, ringTime:6.5, stats:[.45,.85,.8] },
+  { id:'pig', name:'Flying Pig', desc:'When pigs fly! Pinch to flap those little wings. Oinks through every ring.', make:makePig, engine:'dragon', loops:true,
+    min:18, max:58, accel:1.4, turn:1.1, pitchMax:.7, gravity:7, glide:true,
+    camDist:14, gap:170, ringR:12, ringTime:7, stats:[.35,.8,.7] }
+];
+PLANES.forEach(p => p.gearH = ({bi:1.95, jet:1.48, spit:1.9, pig:1.65, dragon:1.4, paper:1.05, band:.75})[p.id] || 1.5);
+const SENS = {
+  easy:   { bank:.72, pitch:.6,  inK:4,   bankK:2.4, pitchK:2,   turn:.85, dz:.12 },
+  normal: { bank:.92, pitch:.8,  inK:5.5, bankK:3.2, pitchK:2.6, turn:1,   dz:.09 },
+  expert: { bank:1.15,pitch:1,   inK:9,   bankK:5,   pitchK:3.5, turn:1.15,dz:.06 }
+};
+
+/* ================= sound ================= */
+const Snd = {
+  ctx:null, master:null, muted:store.get('muted', false), windVol:store.get('windVol', 1), eng:null, wind:null, engVol:0,
+  init(){
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    const c = this.ctx = new C();
+    this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : .7;
+    const comp = c.createDynamicsCompressor(); this.master.connect(comp); comp.connect(c.destination);
+    const len = c.sampleRate*2, buf = c.createBuffer(1,len,c.sampleRate), d = buf.getChannelData(0);
+    for (let i=0;i<len;i++) d[i] = Math.random()*2-1;
+    this.noise = buf;
+    // brown noise: soft, rumbly, no hiss (used for wind)
+    const bb = c.createBuffer(1,len,c.sampleRate), bd = bb.getChannelData(0); let last = 0;
+    for (let i=0;i<len;i++){ last = (last + .02*(Math.random()*2-1))/1.02; bd[i] = last*3.5; }
+    this.brown = bb;
+    const n = c.createBufferSource(); n.buffer = this.brown; n.loop = true; n.start();
+    const bp = c.createBiquadFilter(), gg = c.createGain();
+    bp.type = 'lowpass'; bp.Q.value = .3; bp.frequency.value = 300; gg.gain.value = 0;
+    n.connect(bp); bp.connect(gg); gg.connect(this.master); this.wind = {bp, g:gg};
+  },
+  noiseSrc(loop=true){ const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.loop = loop; if (loop) s.start(); return s; },
+  setMuted(m){ this.muted = m; store.set('muted', m); if (this.master) this.master.gain.setTargetAtTime(m?0:.7, this.ctx.currentTime, .05); },
+  setEngine(type){
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime;
+    if (this.eng) { const old = this.eng; old.out.gain.setTargetAtTime(0, t, .05); setTimeout(()=>old.nodes.forEach(n=>{ try{n.stop();}catch(e){} }), 500); }
+    const out = c.createGain(); out.gain.value = 0; out.connect(this.master);
+    const e = { type, out, nodes:[] };
+    if (type === 'prop' || type === 'prop2' || type === 'prop3') {
+      const [fb, fr] = type === 'prop3' ? [95, 170] : type === 'prop2' ? [62, 95] : [42, 80];
+      const lp = c.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=3; lp.frequency.value=500;
+      const am = c.createGain(); am.gain.value = .6;
+      const o1 = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator();
+      o1.type = o2.type = 'sawtooth'; o3.type = 'square'; o2.detune.value = 14;
+      [o1,o2,o3].forEach(o=>{ o.connect(lp); o.start(); });
+      const lfo = c.createOscillator(), lg = c.createGain(); lfo.type='square'; lg.gain.value=.3; lfo.connect(lg); lg.connect(am.gain); lfo.start();
+      lp.connect(am); am.connect(out);
+      e.nodes = [o1,o2,o3,lfo];
+      e.update = (thr) => { const f = fb+thr*fr, tt=c.currentTime;
+        o1.frequency.setTargetAtTime(f,tt,.08); o2.frequency.setTargetAtTime(f,tt,.08); o3.frequency.setTargetAtTime(f*.5,tt,.08);
+        lfo.frequency.setTargetAtTime(f*.25,tt,.08); lp.frequency.setTargetAtTime(280+thr*1700,tt,.08); return .09+thr*.11; };
+    } else if (type === 'jet') {
+      const n1 = this.noiseSrc(), bp = c.createBiquadFilter(), g1 = c.createGain(); bp.type='bandpass'; bp.Q.value=.7; n1.connect(bp); bp.connect(g1); g1.connect(out);
+      const n2 = this.noiseSrc(), lp = c.createBiquadFilter(), g2 = c.createGain(); lp.type='lowpass'; lp.frequency.value=140; n2.connect(lp); lp.connect(g2); g2.connect(out);
+      const wh = c.createOscillator(), g3 = c.createGain(); wh.type='sine'; wh.connect(g3); g3.connect(out); wh.start();
+      e.nodes = [n1,n2,wh];
+      e.update = (thr) => { const tt=c.currentTime, ab = smooth(.55,1,thr);
+        bp.frequency.setTargetAtTime(380+thr*1300,tt,.1); g1.gain.setTargetAtTime(.18+thr*.3,tt,.1);
+        g2.gain.setTargetAtTime(.15+ab*.9,tt,.1); wh.frequency.setTargetAtTime(900+thr*2300,tt,.15); g3.gain.setTargetAtTime(.012+thr*.02,tt,.1); return .6; };
+    } else {
+      const n1 = this.noiseSrc(), hp = c.createBiquadFilter(), g1 = c.createGain(); hp.type='lowpass'; hp.frequency.value=500; hp.Q.value=.5; g1.gain.value=0;
+      const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 9; lg.gain.value = .015; lfo.connect(lg); lg.connect(g1.gain); lfo.start();
+      n1.connect(hp); hp.connect(g1); g1.connect(out);
+      e.nodes = [n1,lfo];
+      e.update = (thr) => type === 'dragon' ? .15 : .3+thr*.3;
+    }
+    this.eng = e;
+  },
+  update(thr, sn, vol){
+    if (!this.ctx || !this.eng) return;
+    const t = this.ctx.currentTime;
+    const ev = this.eng.update(thr);
+    this.eng.out.gain.setTargetAtTime(ev*vol, t, .1);
+    const wv = (this.eng.type === 'paper' || this.eng.type === 'dragon' ? .22 : .1) * this.windVol;
+    this.wind.bp.frequency.setTargetAtTime(250 + sn*650, t, .2);
+    this.wind.g.gain.setTargetAtTime(sn*sn*wv*Math.min(1,vol*1.5), t, .2);
+  },
+  tone(f, t0, dur, type='sine', vol=.25, slide=null){
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t0); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0+dur);
+    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0+.012); g.gain.exponentialRampToValueAtTime(.0001, t0+dur);
+    o.connect(g); g.connect(this.master); o.start(t0); o.stop(t0+dur+.05);
+  },
+  ding(combo){ if (!this.ctx) return; const SC=[0,2,4,7,9,12,14,16,19,21,24]; const t=this.ctx.currentTime;
+    const f = 784*Math.pow(2, SC[Math.min(combo-1, SC.length-1)]/12);
+    this.tone(f,t,.55,'sine',.32); this.tone(f*2,t,.25,'triangle',.07); this.tone(f*1.5,t+.07,.6,'sine',.22); this.tone(f*2,t+.14,.7,'sine',.12); },
+  miss(){ if (!this.ctx) return; const t=this.ctx.currentTime; this.tone(330,t,.3,'triangle',.14,200); },
+  boing(){ if (!this.ctx) return; const t=this.ctx.currentTime; this.tone(160,t,.35,'sine',.35,520); this.tone(320,t,.2,'triangle',.08,900); },
+  beep(hi){ if (!this.ctx) return; const t=this.ctx.currentTime; this.tone(hi?988:659,t,hi?.35:.16,'square',.07); this.tone(hi?988:659,t,hi?.35:.16,'sine',.18); },
+  click(){ if (!this.ctx) return; this.tone(720,this.ctx.currentTime,.07,'triangle',.12); },
+  whoosh(){ if (!this.ctx) return; const c=this.ctx, t=c.currentTime, s=this.noiseSrc(false), bp=c.createBiquadFilter(), g=c.createGain();
+    bp.type='bandpass'; bp.Q.value=1.2; bp.frequency.setValueAtTime(300,t); bp.frequency.exponentialRampToValueAtTime(2600,t+.6);
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.35,t+.15); g.gain.exponentialRampToValueAtTime(.0001,t+.8);
+    s.connect(bp); bp.connect(g); g.connect(this.master); s.start(t); s.stop(t+.9); },
+  flap(thr, light){ if (!this.ctx) return; const c=this.ctx, t=c.currentTime, s=this.noiseSrc(false), lp=c.createBiquadFilter(), g=c.createGain();
+    lp.type='lowpass'; lp.frequency.setValueAtTime(light?1200:500,t); lp.frequency.exponentialRampToValueAtTime(light?400:120,t+.3);
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime((light?.08:.35)+thr*(light?.06:.3),t+.05); g.gain.exponentialRampToValueAtTime(.0001,t+.35);
+    s.connect(lp); lp.connect(g); g.connect(this.master); s.start(t); s.stop(t+.4); },
+  roar(){ if (!this.ctx) return; const c=this.ctx, t=c.currentTime;
+    const s=this.noiseSrc(false), bp=c.createBiquadFilter(), g=c.createGain(); bp.type='bandpass'; bp.Q.value=.8; bp.frequency.setValueAtTime(900,t); bp.frequency.exponentialRampToValueAtTime(250,t+.9);
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.6,t+.08); g.gain.exponentialRampToValueAtTime(.0001,t+1);
+    s.connect(bp); bp.connect(g); g.connect(this.master); s.start(t); s.stop(t+1.1);
+    const o=c.createOscillator(), lp=c.createBiquadFilter(), og=c.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(190,t); o.frequency.exponentialRampToValueAtTime(70,t+.9);
+    lp.type='lowpass'; lp.frequency.value=700; og.gain.setValueAtTime(.0001,t); og.gain.exponentialRampToValueAtTime(.25,t+.06); og.gain.exponentialRampToValueAtTime(.0001,t+.9);
+    o.connect(lp); lp.connect(og); og.connect(this.master); o.start(t); o.stop(t+1); },
+  chirp(){ if (!this.ctx) return; const c=this.ctx, t0=c.currentTime;
+    [0,.09].forEach(d=>{ const t=t0+d, s=this.noiseSrc(false), bp=c.createBiquadFilter(), g=c.createGain(); bp.type='bandpass'; bp.frequency.value=1800; bp.Q.value=2;
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.3,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+.12);
+      s.connect(bp); bp.connect(g); g.connect(this.master); s.start(t); s.stop(t+.15); }); },
+  oink(){ if (!this.ctx) return; const c=this.ctx, t0=c.currentTime;
+    [0,.2].forEach((d,i)=>{ const t=t0+d, o=c.createOscillator(), bp=c.createBiquadFilter(), g=c.createGain();
+      o.type='sawtooth'; o.frequency.setValueAtTime(i?230:200,t); o.frequency.exponentialRampToValueAtTime(i?150:130,t+.16);
+      bp.type='bandpass'; bp.frequency.value=700; bp.Q.value=3;
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.5,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+.17);
+      o.connect(bp); bp.connect(g); g.connect(this.master); o.start(t); o.stop(t+.2); }); },
+  fanfare(){ if (!this.ctx) return; const t=this.ctx.currentTime; [523,659,784,1047].forEach((f,i)=>{ this.tone(f,t+i*.09,.35,'triangle',.18); this.tone(f,t+i*.09,.3,'sine',.12); }); },
+  pauseTone(on){ if (!this.ctx) return; const t=this.ctx.currentTime; this.tone(on?660:440,t,.15,'sine',.2); this.tone(on?440:660,t+.12,.2,'sine',.2); },
+  crash(){ if (!this.ctx) return; const c=this.ctx, t=c.currentTime, s=this.noiseSrc(false), lp=c.createBiquadFilter(), g=c.createGain();
+    lp.type='lowpass'; lp.frequency.setValueAtTime(3500,t); lp.frequency.exponentialRampToValueAtTime(90,t+1.4);
+    g.gain.setValueAtTime(1,t); g.gain.exponentialRampToValueAtTime(.0001,t+1.7);
+    s.connect(lp); lp.connect(g); g.connect(this.master); s.start(t); s.stop(t+1.8);
+    this.tone(110,t,1,'sine',.7,28); this.tone(70,t+.05,1.2,'triangle',.3,25); }
+};
+
+/* ================= game state ================= */
+const PLAYERS = ['Max','Izzy','Dad','Mum'];
+const S = {
+  state:'hangar', planeIdx:Math.max(0, PLANES.findIndex(p=>p.id===store.get('planeId','spit'))), mode:store.get('mode','training'), player:store.get('player','Max'),
+  swap:store.get('swap',false), invert:store.get('invert',false), useHands:false,
+  sens:store.get('sens','easy'), assist:store.get('assist',true), ranges:store.get('ranges2',{}),
+  diff:.3, loopsOn:store.get('loopsOn', false), course:store.get('course','high'), climb:store.get('climb','both'), loop:null, loopHold:0, fireT:0, resumeT:0, gest:{hold:0, latched:false}, lastHands:0,
+  rings:0, score:0, combo:0, time:30, best:store.get('best',{}), t:0, crashT:0, groundCool:0
+};
+const START = new THREE.Vector3(0, 70, 0);
+const player = { pos:START.clone(), yaw:0, pitch:0, bank:0, speed:40, thr:.5 };
+let planeObj = null;
+const planeRoot = new THREE.Group(); scene.add(planeRoot);
+const input = { roll:0, pitch:0 };
+const keys = {};
+
+function setPlane(i){
+  S.planeIdx = (i + PLANES.length) % PLANES.length; store.set('planeId', PLANES[S.planeIdx].id);
+  const P = PLANES[S.planeIdx];
+  if (planeObj) planeRoot.remove(planeObj.group);
+  planeObj = P.make(); planeRoot.add(planeObj.group);
+  $('pName').textContent = P.name; $('pDesc').textContent = P.desc;
+  $('stSpeed').style.width = P.stats[0]*100+'%'; $('stTurn').style.width = P.stats[1]*100+'%'; $('stFloat').style.width = P.stats[2]*100+'%';
+  resetTrails();
+  Snd.setEngine(P.engine);
+}
+
+/* ================= trails ================= */
+const TN = 34;
+const trailMat = new THREE.ShaderMaterial({ transparent:true, depthWrite:false, side:THREE.DoubleSide,
+  uniforms:{ op:{value:.5} },
+  vertexShader:`attribute float a; varying float va; void main(){ va=a; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`uniform float op; varying float va; void main(){ gl_FragColor=vec4(1.,1.,1.,va*op); }` });
+const trails = [0,1].map(()=>{
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(TN*2*3), a = new Float32Array(TN*2), idx = [];
+  for (let i=0;i<TN;i++){ a[i*2]=a[i*2+1]=Math.pow(1-i/TN,1.5); if (i<TN-1){ const k=i*2; idx.push(k,k+1,k+2, k+1,k+3,k+2); } }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3)); geo.setAttribute('a', new THREE.BufferAttribute(a,1)); geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, trailMat); m.frustumCulled = false; scene.add(m);
+  return { m, pos, init:false };
+});
+function resetTrails(){ trails.forEach(t=>t.init=false); }
+const tv = new THREE.Vector3(), tu = new THREE.Vector3();
+function updateTrails(){
+  planeRoot.updateMatrixWorld();
+  tu.set(0,1,0).applyQuaternion(planeRoot.quaternion).multiplyScalar(.12);
+  trails.forEach((tr,i)=>{
+    tv.copy(planeObj.tips[i]).applyMatrix4(planeRoot.matrixWorld);
+    const p = tr.pos;
+    if (!tr.init) { for (let k=0;k<TN;k++){ p.set([tv.x+tu.x,tv.y+tu.y,tv.z+tu.z, tv.x-tu.x,tv.y-tu.y,tv.z-tu.z], k*6); } tr.init = true; }
+    p.copyWithin(6, 0, (TN-1)*6);
+    p.set([tv.x+tu.x,tv.y+tu.y,tv.z+tu.z, tv.x-tu.x,tv.y-tu.y,tv.z-tu.z], 0);
+    tr.m.geometry.attributes.position.needsUpdate = true;
+  });
+}
+
+/* ================= particles ================= */
+const PMAX = 320;
+const parts = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.5,0), new THREE.MeshBasicMaterial({toneMapped:false}), PMAX);
+parts.frustumCulled = false; parts.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(parts);
+const P_ = Array.from({length:PMAX}, ()=>({life:0, max:1, p:new THREE.Vector3(), v:new THREE.Vector3(), s:1, g:0}));
+for (let i=0;i<PMAX;i++){ parts.setColorAt(i, new THREE.Color()); m4.makeScale(0,0,0); parts.setMatrixAt(i, m4); }
+let pNext = 0;
+function burst(at, n, cols, speed, size, life, grav=0){
+  for (let i=0;i<n;i++){ const q = P_[pNext]; pNext = (pNext+1)%PMAX;
+    q.p.copy(at); q.v.set(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(speed*rand(.3,1));
+    q.life = q.max = life*rand(.6,1.2); q.s = size*rand(.5,1.3); q.g = grav;
+    parts.setColorAt((pNext+PMAX-1)%PMAX, tmpC.set(cols[(Math.random()*cols.length)|0])); }
+  parts.instanceColor.needsUpdate = true;
+}
+const fireCols = ['#fff3b0','#ffc93c','#ff9a3d','#ff6a2a','#e8505b'];
+const fv1 = new THREE.Vector3(), fv2 = new THREE.Vector3();
+function emitFire(dt){
+  if (S.fireT <= 0 || !planeObj.mouth) return;
+  S.fireT -= dt;
+  planeRoot.updateMatrixWorld();
+  fv1.copy(planeObj.mouth).applyMatrix4(planeRoot.matrixWorld);
+  fv2.set(0,-.08,-1).applyQuaternion(planeRoot.quaternion);
+  for (let i=0;i<5;i++){ const q = P_[pNext];
+    q.p.copy(fv1); q.v.copy(fv2).multiplyScalar(player.speed + rand(25,45)).add(new THREE.Vector3(rand(-4,4),rand(-4,4),rand(-4,4)));
+    q.life = q.max = rand(.3,.55); q.s = rand(.5,1.1); q.g = -6;
+    parts.setColorAt(pNext, tmpC.set(fireCols[(Math.random()*fireCols.length)|0])); pNext = (pNext+1)%PMAX; }
+  parts.instanceColor.needsUpdate = true;
+}
+function updateParts(dt){
+  for (let i=0;i<PMAX;i++){ const q = P_[i];
+    if (q.life <= 0) { m4.makeScale(0,0,0); parts.setMatrixAt(i, m4); continue; }
+    q.life -= dt; q.v.y -= q.g*dt; q.v.multiplyScalar(Math.exp(-dt*1.5)); q.p.addScaledVector(q.v, dt);
+    const s = q.s * Math.max(0, q.life/q.max);
+    m4.makeScale(s,s,s).setPosition(q.p); parts.setMatrixAt(i, m4); }
+  parts.instanceMatrix.needsUpdate = true;
+}
+
+/* ================= rings ================= */
+const ringGeo = new THREE.TorusGeometry(1, .085, 6, 22);
+const discGeo = new THREE.CircleGeometry(1, 22);
+const course = { rings:[], fading:[], lastPos:new THREE.Vector3(), lastYaw:0 };
+function ringMats(){ return {
+  torus:new THREE.MeshStandardMaterial({color:'#ffffff', emissive:'#ffe3b8', emissiveIntensity:.3, flatShading:true, roughness:.4, metalness:.2, transparent:true, opacity:.6}),
+  disc:new THREE.MeshBasicMaterial({color:'#ffe08a', transparent:true, opacity:0, side:THREE.DoubleSide, depthWrite:false}) }; }
+function addRing(){
+  const P = PLANES[S.planeIdx];
+  const low = S.course === 'low';
+  // adaptive difficulty: easy rings after a miss, more variety as the streak grows
+  const easy = course.easyLeft > 0; if (easy) { course.easyLeft--; course.pat = null; }
+  const d = easy ? 0 : S.diff;
+  let turn = rand(-1,1)*(.1 + .6*d), climb = rand(-1,1)*(3 + 50*d);
+  if (!easy && !course.pat && d > .5 && Math.random() < .2 + (d-.5)*.8) {
+    const types = ['slalom','climb','dive','sweep'];
+    course.pat = { type: types[(Math.random()*types.length)|0], k:0, n: 3 + ((Math.random()*2)|0), side: Math.random() < .5 ? -1 : 1 };
+  }
+  if (course.pat && !easy) {
+    const c = course.pat;
+    if (c.type === 'slalom') { turn = .5*c.side*(c.k%2 ? 1 : -1); climb = rand(-5,5); }
+    else if (c.type === 'climb') { turn = rand(-.1,.1); climb = 26 + 10*d; }
+    else if (c.type === 'dive') { turn = rand(-.1,.1); climb = -(26 + 10*d); }
+    else { turn = .42*c.side; climb = rand(-8,8); }
+    if (++c.k >= c.n) course.pat = null;
+  }
+  let yaw = course.lastYaw + turn;
+  const dist = P.gap*(easy ? 1 : rand(.88,1.08) - d*.08);
+  if (low) { // follow the valleys: pick the heading with the lowest ground along the way
+    let best = 1e9;
+    const spread = .06 + .18*d;
+    for (let k=0;k<7;k++){ const y = course.lastYaw + turn*.5 + (k-3)*spread + rand(-.03,.03); let mx = -1e9;
+      for (let i=1;i<=6;i++){ const t = dist*i/6; mx = Math.max(mx, groundH(course.lastPos.x - Math.sin(y)*t, course.lastPos.z - Math.cos(y)*t)); }
+      const sc = mx + Math.abs(k-3)*4; if (sc < best) { best = sc; yaw = y; } }
+  }
+  const pos = course.lastPos.clone().add(new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(dist));
+  const gh = groundH(pos.x, pos.z);
+  if (low) pos.y = gh + (easy ? 13 : rand(9, 17));
+  else { pos.y = clamp(course.lastPos.y + climb, gh + (easy ? 40 : 30), gh + 95 + d*40); pos.y = clamp(pos.y, 28, 440); }
+  const rr = P.ringR * (easy ? 1.25 : 1.1 - .15*d);
+  const dir = pos.clone().sub(course.lastPos).normalize();
+  const mats = ringMats();
+  const g = new THREE.Group();
+  const tor = new THREE.Mesh(ringGeo, mats.torus); tor.scale.setScalar(rr); tor.castShadow = true;
+  const disc = new THREE.Mesh(discGeo, mats.disc); disc.scale.setScalar(rr*.96);
+  g.add(tor, disc); g.position.copy(pos); g.lookAt(pos.clone().add(dir));
+  scene.add(g);
+  course.rings.push({ g, tor, disc, mats, prevZ:null, R:rr });
+  course.lastPos.copy(pos); course.lastYaw = Math.atan2(-dir.x, -dir.z);
+}
+function clearCourse(){ for (const r of [...course.rings, ...course.fading]) scene.remove(r.g); course.rings = []; course.fading = []; }
+function resetCourse(fromPlayer=true, easyN=3){
+  clearCourse();
+  course.easyLeft = easyN; course.pat = null;
+  course.lastPos.copy(player.pos); course.lastYaw = player.yaw;
+  if (fromPlayer) course.lastPos.y = clamp(player.pos.y, 40, 300);
+  for (let i=0;i<4;i++) addRing();
+  styleRings();
+}
+function styleRings(){
+  course.rings.forEach((r,i)=>{ const cur = i===0;
+    r.mats.torus.color.set(cur ? '#ffc93c' : '#ffffff'); r.mats.torus.emissive.set(cur ? '#ff8a1f' : '#ffe3b8');
+    r.mats.torus.emissiveIntensity = cur ? .7 : .25; r.mats.torus.opacity = cur ? 1 : .55 - i*.1; r.mats.torus.transparent = !cur;
+    r.mats.disc.opacity = cur ? .14 : 0; });
+}
+const lv = new THREE.Vector3();
+function updateRings(dt){
+  for (const r of course.fading){ r.f += dt; const k = r.f/.6; r.tor.scale.setScalar(r.R*(1+k*.8)); r.mats.torus.transparent = true; r.mats.torus.opacity = Math.max(0,1-k); r.mats.disc.opacity = Math.max(0,.3*(1-k)); }
+  course.fading = course.fading.filter(r=>{ if (r.f > .6) { scene.remove(r.g); return false; } return true; });
+  const cur = course.rings[0]; if (!cur) return;
+  const pulse = 1 + Math.sin(S.t*6)*.04; cur.tor.scale.setScalar(cur.R*pulse);
+  lv.copy(player.pos); cur.g.worldToLocal(lv);
+  if (cur.prevZ !== null && cur.prevZ < 0 && lv.z >= 0 && lv.z < 40) {
+    const reach = Math.abs(planeObj.tips[0].x) + 1;  // a wingtip clipping the ring counts
+    if (Math.hypot(lv.x, lv.y) < cur.R*1.1 + reach) ringPass(cur); else ringMiss(cur);
+    return;
+  }
+  cur.prevZ = lv.z;
+  if (player.pos.distanceTo(cur.g.position) > PLANES[S.planeIdx].gap*3.2) { resetCourse(); }
+}
+function ringPass(r){
+  course.rings.shift(); r.f = 0; course.fading.push(r);
+  S.rings++; S.combo++; const pts = 100*Math.min(S.combo,10); S.score += pts;
+  const lvlBefore = diffLevel();
+  S.diff = Math.min(1, S.diff + .04 + (S.combo >= 5 ? .02 : 0));
+  if (S.mode === 'challenge') S.time += PLANES[S.planeIdx].ringTime;
+  burst(r.g.position, 40, ['#ffc93c','#fff3c4','#ff9a3d','#ffffff'], 40, .75, .8);
+  Snd.ding(S.combo); if (S.usePhone) phoneSend({ t:'buzz', p:25 });
+  if (planeObj.mouth) { S.fireT = .8; Snd.roar(); }
+  if (planeObj.onRing) planeObj.onRing(r.g.position);
+  if (PLANES[S.planeIdx].band) S.band = Math.min(1, S.band + .35);
+  pop(diffLevel() > lvlBefore ? `Combo x${S.combo}! Course getting ${DIFF_NAMES[diffLevel()].toLowerCase()}!` : S.combo >= 2 ? `Combo x${S.combo}!` : 'Nice!');
+  addRing(); styleRings();
+}
+function ringMiss(r){
+  course.rings.shift(); r.f = 0; r.mats.torus.color.set('#9aa0a6'); r.mats.torus.emissive.set('#000000'); course.fading.push(r);
+  if (S.combo > 1) pop('Missed! Easy rings coming up'); S.combo = 0; Snd.miss();
+  S.diff = Math.max(0, S.diff - .25);
+  // rebuild the next rings from where the player is: straight ahead, evenly spaced, nearly level, a bit bigger
+  for (const q of course.rings) scene.remove(q.g);
+  course.rings = []; course.easyLeft = 3; course.pat = null;
+  course.lastPos.copy(player.pos); course.lastYaw = player.yaw;
+  const gh = groundH(player.pos.x, player.pos.z);
+  course.lastPos.y = S.course === 'low' ? gh + 13 : clamp(player.pos.y, gh + 40, 300);
+  for (let i=0;i<4;i++) addRing();
+  styleRings();
+}
+const DIFF_NAMES = ['Gentle','Easy','Twisty','Tricky','Wild'];
+function diffLevel(){ return Math.min(4, Math.floor(S.diff*5)); }
+let popT = null;
+function pop(txt){ const el = $('pop'); el.textContent = txt; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+
+/* ================= hand tracking ================= */
+const video = $('video');
+let landmarker = null, camReady = false, lastVT = -1;
+const H = { flight:null, thr:null, flightSeen:-9, thrSeen:-9, stopSeen:-9, roll:0, pitch:0, pinch:.5, cal:{roll:0,pitch:0}, hist:[] };
+async function startCamera(){
+  if (camReady) return true;
+  const msg = $('loadMsg');
+  try {
+    msg.textContent = 'Asking to use the camera…';
+    const stream = await navigator.mediaDevices.getUserMedia({ video:{ width:{ideal:640}, height:{ideal:480}, facingMode:'user' }, audio:false });
+    video.srcObject = stream; await video.play();
+    msg.textContent = 'Waking up the hand tracker…';
+    const vision = await import(`${MP_URL}/vision_bundle.mjs`);
+    const files = await vision.FilesetResolver.forVisionTasks(`${MP_URL}/wasm`);
+    const opts = d => ({ baseOptions:{ modelAssetPath:MODEL_URL, delegate:d }, runningMode:'VIDEO', numHands:2,
+      minHandDetectionConfidence:.4, minHandPresenceConfidence:.4, minTrackingConfidence:.35 });
+    try { landmarker = await vision.HandLandmarker.createFromOptions(files, opts('GPU')); }
+    catch(e) { landmarker = await vision.HandLandmarker.createFromOptions(files, opts('CPU')); }
+    camReady = true; msg.textContent = '';
+    $('camBox').classList.remove('hidden');
+    return true;
+  } catch(e) {
+    console.warn(e);
+    msg.textContent = (e && e.name === 'NotAllowedError') ? 'Camera blocked. Allow camera access in your browser, or use the keyboard.' : 'Could not start the hand tracker. Try Chrome, or use the keyboard.';
+    return false;
+  }
+}
+const sub = (a,b) => ({x:a.x-b.x, y:a.y-b.y, z:a.z-b.z});
+const d3 = (a,b) => Math.hypot(a.x-b.x, a.y-b.y, a.z-b.z);
+function isStopPalm(h){
+  const w = h.wl; if (!w) return false;
+  const v = sub(w[12], w[0]), len = Math.hypot(v.x, v.y, v.z) || 1;
+  if (-v.y/len < .72) return false;                       // hand pointing up
+  for (const [tip,pip] of [[8,6],[12,10],[16,14],[20,18]]) if (d3(w[tip],w[0]) < d3(w[pip],w[0])*1.12) return false; // fingers straight
+  if (d3(w[4], w[8]) < .045) return false;               // not pinching
+  return true;
+}
+function steadyInfo(){
+  const h = H.hist; if (h.length < 5 || !flightVisible()) return {ok:false};
+  let rmin=9,rmax=-9,pmin=9,pmax=-9,rs=0,ps=0;
+  for (const s of h){ rmin=Math.min(rmin,s.r); rmax=Math.max(rmax,s.r); pmin=Math.min(pmin,s.p); pmax=Math.max(pmax,s.p); rs+=s.r; ps+=s.p; }
+  return { ok: rmax-rmin < .14 && pmax-pmin < .14, r:rs/h.length, p:ps/h.length, wob:Math.max(rmax-rmin, pmax-pmin) };
+}
+const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+function detectHands(now){
+  if (!camReady || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  let res; try { res = landmarker.detectForVideo(video, now); } catch(e) { return; }
+  const hd = res.handedness || res.handednesses || [];
+  const list = (res.landmarks||[]).map((lm,i)=>({ lm, wl:(res.worldLandmarks||[])[i], label:(hd[i]&&hd[i][0]&&hd[i][0].categoryName)||'' }));
+  let right = null, left = null;
+  if (list.length >= 2) { list.sort((a,b)=>a.lm[0].x-b.lm[0].x); right = list[0]; left = list[1]; }
+  else if (list.length === 1) { if (list[0].label === 'Left') right = list[0]; else left = list[0]; } // unmirrored video: labels are swapped
+  const fl = S.swap ? left : right, th = S.swap ? right : left;
+  H.flight = fl; H.thr = th;
+  if (fl) {
+    const L = fl.lm, ar = video.videoWidth/Math.max(1,video.videoHeight);
+    // roll: angle of the knuckle line as the camera sees it (stays visible even with fingers pointing at the screen)
+    const ax = (L[17].x-L[5].x)*ar, ay = L[17].y-L[5].y;
+    H.roll = S.swap ? Math.atan2(-ay, ax) : Math.atan2(ay, -ax);
+    // pitch part 1: how high the hand is in the picture
+    const palmY = (L[0].y+L[5].y+L[9].y+L[13].y+L[17].y)/5;
+    H.height = -palmY*4;
+    // pitch part 2: finger tilt (3D), only if available
+    let tilt = H.tilt || 0;
+    if (fl.wl) { const w = fl.wl; const mid = { x:(w[5].x+w[9].x+w[13].x+w[17].x)/4, y:(w[5].y+w[9].y+w[13].y+w[17].y)/4, z:(w[5].z+w[9].z+w[13].z+w[17].z)/4 };
+      const v = sub(mid, w[0]); tilt = Math.atan2(-v.y, Math.hypot(v.x, v.z)); }
+    H.tilt = tilt;
+    const wH = S.climb === 'tilt' ? 0 : S.climb === 'height' ? 1 : .65;
+    H.pitch = H.height*wH + tilt*(1-wH)*.8;
+    H.flightSeen = S.t;
+    H.hist.push({t:S.t, r:H.roll, p:H.pitch});
+  }
+  while (H.hist.length && S.t - H.hist[0].t > .6) H.hist.shift();
+  if (list.length) S.lastHands = S.t;
+  if (list.length >= 2 && isStopPalm(list[0]) && isStopPalm(list[1])) H.stopSeen = S.t;
+  if (th) {
+    const L = th.lm, ar = video.videoWidth/Math.max(1,video.videoHeight);
+    const d2 = (p,q) => Math.hypot((p.x-q.x)*ar, p.y-q.y);
+    const size = d2(L[0], L[9]) || .1;
+    H.pinch = clamp((d2(L[4], L[8])/size - .22)/.95, 0, 1);
+    H.thrSeen = S.t;
+  }
+  drawCam(list, fl, th);
+  H.list = list;
+  if (S.state === 'camcheck') drawCamCheck(list, fl, th);
+}
+const cc0 = $('camCanvas').getContext('2d');
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function drawCam(list, fl, th, cc = cc0, W = 320, Hh = 240){
+  cc.save(); cc.translate(W,0); cc.scale(-1,1); cc.drawImage(video, 0, 0, W, Hh); cc.restore();
+  cc.fillStyle = 'rgba(43,35,64,.25)'; cc.fillRect(0,0,W,Hh);
+  for (const h of list){
+    const col = h === fl ? '#ffb13d' : h === th ? '#5fd0ff' : '#ffffff';
+    const P = i => [(1-h.lm[i].x)*W, h.lm[i].y*Hh];
+    cc.strokeStyle = col; cc.lineWidth = 3; cc.lineCap = 'round';
+    for (const [a,b] of BONES){ const [x1,y1]=P(a),[x2,y2]=P(b); cc.beginPath(); cc.moveTo(x1,y1); cc.lineTo(x2,y2); cc.stroke(); }
+    cc.fillStyle = '#fff'; for (let i=0;i<21;i++){ const [x,y]=P(i); cc.beginPath(); cc.arc(x,y,2.5,0,7); cc.fill(); }
+    if (h === th) { const [x1,y1]=P(4),[x2,y2]=P(8); cc.strokeStyle='#fff'; cc.lineWidth=2; cc.setLineDash([4,4]); cc.beginPath(); cc.moveTo(x1,y1); cc.lineTo(x2,y2); cc.stroke(); cc.setLineDash([]);
+      cc.fillStyle='#5fd0ff'; cc.font='600 18px Fredoka'; cc.fillText(Math.round(H.pinch*100)+'%', (x1+x2)/2+8, (y1+y2)/2); }
+    if (h === fl) { const [x,y]=P(9); cc.font='22px sans-serif'; cc.fillText('✈', x-10, y-14); }
+  }
+}
+const flightVisible = () => S.t - H.flightSeen < .25;
+const thrVisible = () => S.t - H.thrSeen < .35;
+
+/* ================= camera check ================= */
+const ccBig = $('ccBig').getContext('2d');
+function beginCamCheck(){ S.state = 'camcheck'; showOnly('camcheck'); $('ccMsg').textContent = 'Looking for your hands…'; }
+function drawCamCheck(list, fl, th){
+  const W = 560, Hh = 420;
+  drawCam(list, fl, th, ccBig, W, Hh);
+  ccBig.strokeStyle = 'rgba(255,255,255,.7)'; ccBig.lineWidth = 3; ccBig.setLineDash([10,8]);
+  ccBig.strokeRect(W*.12, Hh*.25, W*.76, Hh*.55); ccBig.setLineDash([]);
+  ccBig.fillStyle = 'rgba(255,255,255,.85)'; ccBig.font = '600 16px Fredoka'; ccBig.fillText('Keep your hands in this box', W*.12+8, Hh*.25-10);
+  let msg, good = false;
+  if (!list.length) msg = "I can't see any hands yet. Hold both hands up in front of you.";
+  else {
+    const ys = list.map(h => (h.lm[0].y + h.lm[9].y)/2), xs = list.map(h => 1-(h.lm[0].x+h.lm[9].x)/2);
+    const ar = video.videoWidth/Math.max(1,video.videoHeight);
+    const size = Math.max(...list.map(h => Math.hypot((h.lm[0].x-h.lm[9].x)*ar, h.lm[0].y-h.lm[9].y)));
+    const top = Math.min(...list.map(h => Math.min(...h.lm.map(p=>p.y)))), bot = Math.max(...list.map(h => Math.max(...h.lm.map(p=>p.y))));
+    const left = Math.min(...xs), right = Math.max(...xs);
+    if (bot > .92 || Math.max(...ys) > .72) msg = '⬇ Your hands are too low in the picture. Tilt the screen forward (towards you) a little.';
+    else if (top < .07 || Math.min(...ys) < .25) msg = '⬆ Your hands are too high in the picture. Tilt the screen back a little.';
+    else if (size > .32) msg = "You're a bit close. Sit back a little.";
+    else if (size < .09) msg = "You're a bit far away. Come a little closer.";
+    else if (left < .1 || right > .9) msg = 'Move to the middle of the picture.';
+    else if (list.length < 2) msg = 'Nearly there! Hold up both hands.';
+    else { msg = '✅ Looks great! Ready to fly.'; good = true; }
+  }
+  $('ccMsg').textContent = msg; $('ccMsg').style.color = good ? 'var(--green)' : 'var(--ink)';
+}
+function afterCamCheck(){
+  S.camChecked = true;
+  if (S.ranges[S.player]) { S.state = 'askwarm'; showOnly('askwarm'); $('awText').textContent = `${S.player} already has a saved hand range. Do you want to do the warm-up again (tilt left, right, up and down)?`; }
+  else beginCalibration(true);
+}
+$('ccGo').onclick = () => { Snd.click(); afterCamCheck(); };
+$('ccBack').onclick = () => toHangar();
+$('awYes').onclick = () => { Snd.click(); beginCalibration(true); };
+$('awNo').onclick = () => { Snd.click(); beginCalibration(false); };
+
+/* ================= phone controller link ================= */
+const PH = { connected:false, conn:null, fast:null, u:[0,.7,.7], th:.5, seen:-9, roll0:0, pitch0:.8, roll:0, pitch:.8, code:null, peer:null, lastState:'' };
+function phoneMsg(text){ if (PH.conn && PH.conn.open) try { PH.conn.send({ t:'msg', text }); } catch(e){} }
+function phoneSend(o){ if (PH.conn && PH.conn.open) try { PH.conn.send(o); } catch(e){} }
+function phoneStat(t, ok){ $('phoneStat').textContent = t; $('phoneStat').classList.toggle('ok', !!ok); $('goPhone').classList.toggle('off', !PH.connected); }
+function startPhoneHost(fresh){
+  if (typeof Peer === 'undefined') { phoneStat('Phone link needs the internet.'); $('qr').textContent = 'Offline'; return; }
+  const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let code = null; try { code = sessionStorage.getItem('skyhands.code'); } catch(e){}
+  if (!code || fresh) { code = Array.from({length:4}, () => ALPH[(Math.random()*ALPH.length)|0]).join(''); try { sessionStorage.setItem('skyhands.code', code); } catch(e){} }
+  PH.code = code; showPhoneCode();
+  if (PH.peer) try { PH.peer.destroy(); } catch(e){}
+  phoneStat('Setting up…');
+  const peer = PH.peer = new Peer(SKY_PREFIX + code, { debug:0 });
+  peer.on('open', () => { showPhoneCode(); phoneStat(PH.connected ? 'Phone connected ✓' : 'Waiting for phone…', PH.connected); });
+  peer.on('error', e => { if (e.type === 'unavailable-id') return startPhoneHost(true); if (e.type === 'peer-unavailable') return;
+    phoneStat('Link problem, retrying…'); setTimeout(() => startPhoneHost(false), 4000); });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch(e){} });
+  peer.on('connection', c => {
+    c.on('open', () => {
+      if (c.label === 'fast') { if (PH.fast && PH.fast !== c) try { PH.fast.close(); } catch(e){} PH.fast = c; return; }
+      if (PH.conn && PH.conn !== c) try { PH.conn.close(); } catch(e){}
+      PH.conn = c; PH.connected = true; PH.lastState = '';
+      phoneStat('Phone connected ✓', true); pop('📱 Phone connected!'); Snd.init(); Snd.click();
+    });
+    c.on('data', d => {
+      if (!d) return;
+      if (d.t === 'o') { if (Array.isArray(d.u)) PH.u = d.u; if (typeof d.th === 'number') PH.th = d.th; PH.seen = S.t;
+        PH.roll = Math.atan2(-PH.u[0], Math.hypot(PH.u[1], PH.u[2])); PH.pitch = Math.atan2(PH.u[2], PH.u[1]); return; }
+      if (c !== PH.conn) return;
+      if (d.t === 'go') phoneGo(); else if (d.t === 'c') phoneCentre(); else if (d.t === 'pause') { if (['fly','resume','pause'].includes(S.state)) togglePause(); }
+    });
+    c.on('close', () => {
+      if (c === PH.fast) PH.fast = null;
+      if (c !== PH.conn) return;
+      PH.connected = false; PH.conn = null; phoneStat('Phone disconnected. Waiting…');
+      if (S.usePhone && S.state === 'fly') togglePause('The phone disconnected, so we\'ve paused.');
+    });
+  });
+}
+function showPhoneCode(){
+  $('codeTxt').textContent = PH.code;
+  if (location.protocol === 'file:') { $('qr').innerHTML = 'Open Sky Hands from the arcade website to use a phone'; return; }
+  const url = location.origin + location.pathname + '?join=' + PH.code;
+  try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize:4, margin:1, scalable:true }); } catch(e) { $('qr').textContent = 'QR unavailable'; }
+}
+function goPhone(){
+  Snd.init(); Snd.click();
+  if (!PH.connected) { $('loadMsg').textContent = 'Scan the code below with your phone first.'; return; }
+  $('loadMsg').textContent = '';
+  Snd.setEngine(PLANES[S.planeIdx].engine);
+  S.useHands = false; S.usePhone = true; resetPlayer(); resetCourse();
+  S.state = 'phonecal'; showOnly('phonecal'); phoneMsg('Hold the phone comfy, then tap CENTRE');
+}
+function setPhoneNeutral(){ PH.roll0 = PH.roll; PH.pitch0 = PH.pitch; }
+function phoneGo(){
+  if (S.state === 'hangar') goPhone();
+  else if (S.state === 'phonecal') phoneCentre();
+  else if (S.state === 'over') { if (S.usePhone) startFlight(true); else $('oAgain').onclick(); }
+  else if (S.state === 'pause') togglePause();
+}
+function phoneCentre(){
+  if (S.state === 'phonecal') { setPhoneNeutral(); Snd.beep(true); phoneMsg(''); const keep = S.phoneKeep; S.phoneKeep = null; startFlight(!keep); if (keep) { S.rings = keep.r; S.score = keep.s; S.time = keep.t; S.combo = keep.c; } return; }
+  if (S.usePhone && ['fly','pause','resume'].includes(S.state)) { setPhoneNeutral(); Snd.beep(true); pop('Centred! 🎯'); input.roll = 0; input.pitch = 0; }
+}
+function updatePhoneLink(){
+  if (!PH.connected) return;
+  if (PH.lastState !== S.state) { PH.lastState = S.state; phoneSend({ t:'state', s:S.state }); }
+  if (S.state === 'phonecal') {
+    const r = wrapA(PH.roll), p = wrapA(PH.pitch - .8);
+    $('pcPlaneG').setAttribute('transform', `translate(0 ${clamp(p*60,-40,40).toFixed(1)}) rotate(${(r*57.3).toFixed(1)})`);
+  }
+}
+if (!IS_PAD) startPhoneHost(false);
+$('goPhone').onclick = goPhone;
+$('pcBack').onclick = () => toHangar();
+
+/* ================= calibration ================= */
+let cal = null;
+const DEF_RANGE = { left:.55, right:.55, up:.45, down:.45 };
+const STEPS = [
+  { k:'left',  t:'Now tilt LEFT', x:'Tilt your plane hand left as far as feels comfy, and hold it there.' },
+  { k:'right', t:'Now tilt RIGHT', x:'Tilt your plane hand right as far as feels comfy, and hold it there.' },
+  { k:'up',    t:'Now CLIMB', x:'Lift your hand up (and tip your fingers up) as far as feels comfy, and hold.' },
+  { k:'down',  t:'Now DIVE', x:'Lower your hand down (and tip your fingers down) as far as feels comfy, and hold.' }
+];
+const handRange = () => S.ranges[S.player] || DEF_RANGE;
+function beginCalibration(warm = !S.ranges[S.player]){
+  S.state = 'calib'; showOnly('calib');
+  cal = { phase:'level', hold:0, beeped:0, warm, step:0, keep:null };
+  $('calSkip').classList.toggle('hidden', !warm);
+  setCalText();
+  showSavedNote();
+}
+function showSavedNote(){
+  const saved = !cal.warm && !!S.ranges[S.player];
+  $('calSaved').classList.toggle('hidden', !saved);
+  $('calSavedTxt').textContent = `Using ${S.player}'s saved hand range.`;
+}
+$('calRedo').onclick = () => { if (!cal) return; Snd.click(); cal.warm = true; $('calSkip').classList.remove('hidden'); setCalText(); showSavedNote(); };
+function setCalText(){
+  const hand = S.swap ? 'LEFT' : 'RIGHT';
+  if (cal.phase === 'level') { $('calTitle').textContent = 'Show me your plane hand!'; $('calText').textContent = `Hold your ${hand} hand flat, palm down, fingers pointing a little upwards, around the middle of the camera picture. Keep it still and level.`; }
+  else { const s = STEPS[cal.step]; $('calTitle').textContent = s.t; $('calText').textContent = s.x; }
+  const st = $('calSteps'); st.innerHTML = '';
+  if (cal.warm) for (let i=0;i<5;i++){ const d = document.createElement('i'); const cur = cal.phase==='level' ? 0 : cal.step+1; if (i < cur) d.className='done'; else if (i===cur) d.className='on'; st.appendChild(d); }
+  $('calCount').classList.add('hidden'); $('calProg').style.width = '0%';
+}
+function drawCalPlane(rel){
+  const r = rel ? wrapA(H.roll - H.cal.roll) : H.roll, p = rel ? wrapA(H.pitch - H.cal.pitch) : 0;
+  const vis = flightVisible();
+  $('calPlaneG').setAttribute('transform', vis ? `translate(0 ${clamp(-p*70,-45,45).toFixed(1)}) rotate(${(r*57.3).toFixed(1)})` : 'translate(0 0) rotate(0)');
+  $('calPlaneG').style.opacity = vis ? 1 : .3;
+}
+function finishCalibration(){
+  Snd.beep(true);
+  if (cal.warm) { S.ranges[S.player] = cal.ranges; store.set('ranges2', S.ranges); }
+  const keep = cal.keep;
+  startFlight(false);
+  if (keep) { S.rings = keep.r; S.score = keep.s; S.time = keep.t; S.combo = keep.c; }
+  input.roll = 0; input.pitch = 0;
+}
+function updateCalibration(dt){
+  const fv = flightVisible(), tvv = thrVisible();
+  $('calFlight').classList.toggle('ok', fv); $('calThr').classList.toggle('ok', tvv);
+  const st = steadyInfo();
+  if (cal.phase === 'level') {
+    drawCalPlane(false);
+    if (!fv) { cal.hold = 0; cal.beeped = 0; $('calCount').classList.add('hidden'); $('calProg').style.width = '0%'; $('calTitle').textContent = 'Show me your plane hand!'; return; }
+    if (!st.ok) { cal.hold = Math.max(0, cal.hold - dt); cal.beeped = 0; $('calTitle').textContent = 'Keep it still…'; $('calCount').classList.add('hidden'); }
+    else { cal.hold += dt; $('calTitle').textContent = 'Perfect, hold it there…';
+      const left = Math.ceil(1.5 - cal.hold); if (left > 0 && left !== cal.beeped) { cal.beeped = left; Snd.beep(false); }
+      $('calCount').classList.remove('hidden'); $('calCount').textContent = Math.max(1,left); }
+    $('calProg').style.width = (cal.hold/1.5*100)+'%';
+    if (cal.hold >= 1.5) {
+      H.cal.roll = st.r; H.cal.pitch = st.p;
+      if (!cal.warm) return finishCalibration();
+      Snd.beep(true); cal.phase = 'range'; cal.step = 0; cal.hold = 0; cal.ranges = {...DEF_RANGE}; setCalText();
+    }
+    return;
+  }
+  // warm-up range steps
+  drawCalPlane(true);
+  const s = STEPS[cal.step];
+  const dr = wrapA(H.roll - H.cal.roll), dp = wrapA(H.pitch - H.cal.pitch);
+  const amt = s.k==='left' ? -dr : s.k==='right' ? dr : s.k==='up' ? dp : -dp;
+  cal.stepT = (cal.stepT||0) + dt; cal.best = Math.max(cal.best||0, fv ? amt : 0);
+  const enough = fv && amt > .12 && amt > cal.best*.75;
+  $('calProg').style.width = clamp(amt/.6,0,1)*100+'%';
+  if (enough && st.ok) cal.hold += dt; else cal.hold = Math.max(0, cal.hold - dt);
+  if (cal.hold > .5 || (cal.stepT > 5 && cal.best > .15)) {
+    cal.ranges[s.k] = clamp(cal.best*.9, .15, 1.1); cal.stepT = 0; cal.best = 0;
+    Snd.ding(cal.step+1);
+    cal.step++; cal.hold = 0;
+    if (cal.step >= STEPS.length) return finishCalibration();
+    setCalText();
+  }
+}
+
+/* ================= flow ================= */
+function showOnly(id){
+  for (const k of ['hangar','calib','pause','over','camcheck','askwarm','phonecal']) $(k).classList.toggle('hidden', k !== id);
+  $('hud').classList.toggle('hidden', !['fly','pause','crashed','resume'].includes(S.state));
+}
+function resetPlayer(){
+  player.pos.copy(START); player.yaw = 0; player.pitch = 0; player.bank = 0;
+  const P = PLANES[S.planeIdx]; player.speed = (P.min+P.max)/2; player.thr = .5; H.pinch = .5;
+  planeObj.group.visible = true; resetTrails();
+  S.loop = null; S.loopHold = 0; S.fireT = 0; S.band = 1; player.onGround = false; input.roll = 0; input.pitch = 0;
+}
+function startFlight(resetAll=true){
+  if (resetAll) resetPlayer();
+  S.rings = 0; S.score = 0; S.combo = 0; S.time = 30; S.crashT = 0; S.diff = .3;
+  if (resetAll || course.rings.length === 0) resetCourse();
+  S.state = 'fly'; showOnly(null);
+  $('hudTime').classList.toggle('hidden', S.mode !== 'challenge');
+  $('keysHint').classList.toggle('hidden', S.useHands || S.usePhone);
+  $('bCal').classList.toggle('hidden', !S.useHands && !S.usePhone);
+  $('bCal').textContent = S.usePhone ? 'Centre phone' : 'Recalibrate';
+  updateChunks(player.pos.x, player.pos.z, true);
+}
+async function goHands(){
+  Snd.init(); Snd.click(); Snd.setEngine(PLANES[S.planeIdx].engine);
+  $('goHands').disabled = true;
+  const ok = await startCamera();
+  $('goHands').disabled = false;
+  if (!ok) return;
+  S.useHands = true; S.usePhone = false; resetPlayer(); resetCourse();
+  if (!S.camChecked) beginCamCheck(); else afterCamCheck();
+}
+function goKeys(){ Snd.init(); Snd.click(); Snd.setEngine(PLANES[S.planeIdx].engine); S.useHands = false; S.usePhone = false; startFlight(true); }
+function toHangar(){ S.state = 'hangar'; clearCourse(); resetPlayer(); showOnly('hangar'); }
+function crash(){
+  S.state = 'crashed'; S.crashT = 0; planeObj.group.visible = false;
+  burst(player.pos, 90, ['#ff9a3d','#ffc93c','#e8505b','#5a5560','#3b3540'], 45, 2.2, 1.6, 12);
+  Snd.crash(); camShake = 1; if (S.usePhone) phoneSend({ t:'buzz', p:[60,40,120] });
+}
+function gameOver(reason){
+  S.state = 'over';
+  const key = S.player + ':' + PLANES[S.planeIdx].id;
+  const prev = S.best[key] || 0, isNew = S.score > prev && S.score > 0;
+  if (isNew) { S.best[key] = S.score; store.set('best', S.best); }
+  $('oTitle').textContent = reason === 'time' ? "Time's up!" : 'Crashed!';
+  $('oSub').textContent = `${S.player} in the ${PLANES[S.planeIdx].name}`;
+  $('oRings').textContent = S.rings; $('oScore').textContent = S.score; $('oBest').textContent = Math.max(prev, S.score);
+  $('oNew').classList.toggle('hidden', !isNew);
+  if (isNew) Snd.ding(6);
+  showOnly('over');
+}
+function togglePause(msg){
+  if (S.state === 'fly' || S.state === 'resume') {
+    S.state = 'pause'; showOnly('pause'); Snd.pauseTone(true);
+    $('pauseMsg').textContent = (typeof msg === 'string' ? msg + ' ' : '') + (S.useHands ? 'Hold up two stop palms ✋✋ to keep flying.' : S.usePhone ? 'Tap RESUME on the phone to keep flying.' : '');
+  }
+  else if (S.state === 'pause') { S.state = 'resume'; S.resumeT = 2; showOnly(null); Snd.pauseTone(false); input.roll = 0; input.pitch = 0; }
+}
+function recalibrate(warm=false){ if (S.usePhone) return phoneCentre(); if (S.useHands && ['fly','pause','resume'].includes(S.state)) { const keep = {r:S.rings,s:S.score,t:S.time,c:S.combo}; beginCalibration(warm); cal.keep = keep; } }
+
+/* ================= UI wiring ================= */
+function renderPlayers(){
+  const el = $('players'); el.innerHTML = '';
+  for (const p of PLAYERS){ const b = document.createElement('button'); b.className = 'chip' + (p===S.player?' on':'');
+    const best = S.best[p+':'+PLANES[S.planeIdx].id]; b.innerHTML = p + (best ? `<small>★ ${best}</small>` : '');
+    b.onclick = () => { S.player = p; store.set('player', p); Snd.init(); Snd.click(); renderPlayers(); }; el.appendChild(b); }
+}
+function renderModes(){ document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('on', b.dataset.mode===S.mode)); }
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{ S.mode=b.dataset.mode; store.set('mode',S.mode); Snd.init(); Snd.click(); renderModes(); });
+$('prevPlane').onclick = () => { Snd.init(); Snd.click(); setPlane(S.planeIdx-1); renderPlayers(); };
+$('nextPlane').onclick = () => { Snd.init(); Snd.click(); setPlane(S.planeIdx+1); renderPlayers(); };
+$('goHands').onclick = goHands; $('goKeys').onclick = goKeys;
+$('calKeys').onclick = () => { S.useHands = false; startFlight(true); };
+$('calBack').onclick = toHangar;
+$('pResume').onclick = () => togglePause(); $('pCal').onclick = () => recalibrate(false); $('pWarm').onclick = () => recalibrate(true); $('pHangar').onclick = toHangar;
+$('calSkip').onclick = () => { if (!cal) return; cal.warm = false; $('calSkip').classList.add('hidden'); showSavedNote(); if (cal.phase !== 'level') finishCalibration(); else setCalText(); };
+function renderSens(){ document.querySelectorAll('#sens .chip').forEach(b=>b.classList.toggle('on', b.dataset.sens===S.sens)); }
+document.querySelectorAll('#sens .chip').forEach(b=>b.onclick=()=>{ S.sens=b.dataset.sens; store.set('sens',S.sens); Snd.init(); Snd.click(); renderSens(); });
+$('optLoops').checked = S.loopsOn; $('optLoops').onchange = e => { S.loopsOn = e.target.checked; store.set('loopsOn', S.loopsOn); };
+$('optWind').checked = Snd.windVol > 0; $('optWind').onchange = e => { Snd.windVol = e.target.checked ? 1 : 0; store.set('windVol', Snd.windVol); };
+function renderCourse(){ document.querySelectorAll('#course .chip').forEach(b=>b.classList.toggle('on', b.dataset.course===S.course)); }
+document.querySelectorAll('#course .chip').forEach(b=>b.onclick=()=>{ S.course=b.dataset.course; store.set('course',S.course); Snd.init(); Snd.click(); renderCourse(); });
+function renderClimb(){ document.querySelectorAll('#climb .chip').forEach(b=>b.classList.toggle('on', b.dataset.climb===S.climb)); }
+document.querySelectorAll('#climb .chip').forEach(b=>b.onclick=()=>{ S.climb=b.dataset.climb; store.set('climb',S.climb); Snd.init(); Snd.click(); renderClimb(); });
+$('optAssist').checked = S.assist; $('optAssist').onchange = e => { S.assist = e.target.checked; store.set('assist', S.assist); };
+$('oAgain').onclick = () => { Snd.click(); if (S.usePhone) startFlight(true); else if (S.useHands) { resetPlayer(); resetCourse(); beginCalibration(); } else startFlight(true); };
+$('oHangar').onclick = toHangar;
+$('bPause').onclick = () => togglePause(); $('bCal').onclick = () => recalibrate(false);
+const muteLabel = () => $('bMute').textContent = Snd.muted ? 'Sound off' : 'Sound on';
+$('bMute').onclick = () => { Snd.init(); Snd.setMuted(!Snd.muted); muteLabel(); }; muteLabel();
+$('optSwap').checked = S.swap; $('optInvert').checked = S.invert;
+$('optSwap').onchange = e => { S.swap = e.target.checked; store.set('swap', S.swap); };
+$('optInvert').onchange = e => { S.invert = e.target.checked; store.set('invert', S.invert); };
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  if (e.code === 'KeyL' && S.state === 'fly') S.loopHold = 5;
+  if (e.code === 'KeyM') { Snd.init(); Snd.setMuted(!Snd.muted); muteLabel(); }
+  if (e.code === 'KeyR') recalibrate(false);
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); });
+
+/* ================= flight ================= */
+const eu = new THREE.Euler(0,0,0,'YXZ'), fwd = new THREE.Vector3();
+let camShake = 0, camYaw = 0, camPitch = 0, wasAB = false;
+function thrNow(){ return PLANES[S.planeIdx].band && S.band <= 0 ? 0 : player.thr; }
+function readInput(dt){
+  let kr = (keys.ArrowRight||keys.KeyD ? 1:0) - (keys.ArrowLeft||keys.KeyA ? 1:0);
+  let kp = (keys.ArrowUp||keys.KeyW ? 1:0) - (keys.ArrowDown||keys.KeyS ? 1:0);
+  let rr = 0, rp = 0;
+  const sv = SENS[S.sens];
+  if (S.useHands && !flightVisible() && S.t - H.flightSeen < .6) { rr = H.lastRR || 0; rp = H.lastRP || 0; }
+  else if (S.useHands && flightVisible()) {
+    const R = handRange();
+    const z = sv.dz + (S.assist ? .06 : 0);
+    const dz = v => Math.sign(v)*Math.max(0, Math.abs(v)-z)/(1-z);
+    const curve = v => .45*v + .55*v*v*v;   // gentle in the middle, strong at the edges
+    const dr = wrapA(H.roll - H.cal.roll), dp = wrapA(H.pitch - H.cal.pitch);
+    rr = curve(dz(clamp(dr / ((dr >= 0 ? R.right : R.left)*.85), -1, 1)));
+    rp = curve(dz(clamp(dp / ((dp >= 0 ? R.up : R.down)*.85), -1, 1)));
+    if (S.invert) rp = -rp;
+    H.lastRR = rr; H.lastRP = rp;
+  }
+  if (S.usePhone && PH.connected && S.t - PH.seen < .5) {
+    const z = sv.dz + (S.assist ? .04 : 0);
+    const dz = v => Math.sign(v)*Math.max(0, Math.abs(v)-z)/(1-z);
+    const curve = v => .45*v + .55*v*v*v;
+    rr = curve(dz(clamp(wrapA(PH.roll - PH.roll0)/.55, -1, 1)));
+    rp = curve(dz(clamp(-wrapA(PH.pitch - PH.pitch0)/.45, -1, 1)));
+    if (S.invert) rp = -rp;
+  }
+  if (kr) rr = kr*.8; if (kp) rp = kp*.8;
+  input.roll = damp(input.roll, rr, sv.inK, dt); input.pitch = damp(input.pitch, rp, sv.inK, dt);
+  // throttle
+  if (keys.Space || keys.ShiftLeft || keys.KeyE) player.thr = Math.min(1, player.thr + dt*.8);
+  else if (keys.KeyZ || keys.KeyQ || keys.ControlLeft) player.thr = Math.max(0, player.thr - dt*.8);
+  else if (S.useHands && thrVisible()) player.thr = damp(player.thr, H.pinch, 7, dt);
+  else if (S.usePhone && PH.connected) player.thr = damp(player.thr, PH.th, 8, dt);
+}
+function updateFlight(dt){
+  const P = PLANES[S.planeIdx];
+  const sv = SENS[S.sens];
+  readInput(dt);
+  if (player.onGround) return groundRoll(dt, P, sv);
+  const agl = player.pos.y - groundH(player.pos.x, player.pos.z);
+  const nearRw = runwayAt(player.pos.x, player.pos.z, 260, 60);
+  if (S.loop) {
+    // scripted loop-the-loop
+    S.loop.a += dt*2.9;
+    player.pitch = S.loop.start + S.loop.a;
+    player.bank = damp(player.bank, 0, 6, dt);
+    if (S.loop.a >= Math.PI*2) { player.pitch = S.loop.start; S.loop = null; S.score += 50; pop('Loop-the-loop! +50'); Snd.fanfare(); }
+  } else {
+    // auto-level assist: settle wings and nose when the hand is near level
+    const lvl = S.assist ? 1 - smooth(.05, .35, Math.abs(input.roll)) : 0;
+    player.bank = damp(player.bank, -input.roll*sv.bank, sv.bankK*(1 + lvl*.6), dt);
+    let tp = input.pitch * P.pitchMax * sv.pitch;
+    if (S.assist && !nearRw) {
+      const [a1,a0,ap] = S.course === 'low' ? [14,5,6] : [35,10,14];
+      if (agl < a1 && tp < 0) tp *= clamp((agl-a0)/(a1-a0), 0, 1);   // stop diving into the ground
+      if (agl < ap) tp = Math.max(tp, .25);                          // gentle pull-up
+    }
+    if (player.pos.y > 620) tp = Math.min(tp, -.25);
+    if (player.speed < P.min*.8) tp = Math.min(tp, -.3);
+    player.pitch = damp(player.pitch, tp, sv.pitchK, dt);
+    // loops: hold fingers right up
+    const nr = course.rings[0], nearRing = nr && player.pos.distanceTo(nr.g.position) < P.gap*.7;
+    const canLoop = P.loops && S.loopsOn && agl > 40 && !nearRing;
+    if (canLoop && input.pitch > .92) S.loopHold += dt; else if (S.loopHold < 5) S.loopHold = 0;
+    if (canLoop && S.loopHold > 1) { S.loop = { a:0, start:player.pitch }; S.loopHold = 0; Snd.whoosh(); }
+    else if (!P.loops) S.loopHold = 0;
+  }
+  player.yaw += Math.sin(player.bank) * P.turn * 1.3 * sv.turn * dt;
+  if (P.band) {
+    const was = S.band;
+    S.band = clamp(S.band - player.thr*dt/16 + (player.thr < .12 ? dt*.03 : 0), 0, 1);
+    if (was > 0 && S.band <= 0) pop('Band ran out! Glide through a ring');
+  }
+  const target = P.min + thrNow()*(P.max-P.min);
+  if (!S.loop) player.speed = damp(player.speed, target, P.accel, dt) - Math.sin(player.pitch)*P.gravity*dt;
+  player.speed = clamp(player.speed, P.min*.6, P.max*1.25);
+  eu.set(player.pitch, player.yaw, 0); fwd.set(0,0,-1).applyEuler(eu);
+  player.pos.addScaledVector(fwd, player.speed*dt);
+  if (P.glide) player.pos.y -= (1-thrNow())*3*dt;
+  // ground
+  const gh = groundH(player.pos.x, player.pos.z) + P.gearH;
+  if (player.pos.y < gh) {
+    const rw = runwayAt(player.pos.x, player.pos.z, 8, 4);
+    if (rw && !S.loop) {
+      const easy = S.mode !== 'challenge';
+      const ok = player.pitch > (easy ? -.45 : -.25) && Math.abs(player.bank) < (easy ? .6 : .35) && (easy || player.speed <= P.min + (P.max-P.min)*.55);
+      if (ok) { touchdown(rw, P); return; }
+    }
+    if (S.mode === 'challenge') { player.pos.y = gh; crash(); return; }
+    player.pos.y = gh + .5; player.pitch = Math.max(player.pitch, .45);
+    if (S.groundCool <= 0) { Snd.boing(); burst(player.pos, 14, ['#b9e07a','#e9d59a','#ffffff'], 18, .9, .6, 20); S.groundCool = .6; }
+  }
+  S.groundCool -= dt;
+  const ab = P.engine === 'jet' && player.thr > .85; if (ab && !wasAB) Snd.whoosh(); wasAB = ab;
+}
+function touchdown(rw, P){
+  player.onGround = true; player.pos.y = groundH(player.pos.x, player.pos.z) + P.gearH;
+  const butter = player.pitch > -.12 && Math.abs(player.bank) < .15;
+  player.pitch = 0; player.bank = 0;
+  S.landings = (S.landings||0) + 1;
+  const pts = butter ? 500 : 250; S.score += pts;
+  if (S.mode === 'challenge') S.time += butter ? 12 : 8;
+  pop(butter ? `Butter landing! +${pts}` : `Landed! +${pts}`);
+  Snd.chirp(); setTimeout(()=>Snd.fanfare(), 250); if (S.usePhone) phoneSend({ t:'buzz', p:[20,30,20] });
+  burst(player.pos, 18, ['#d8d8d8','#ffffff','#b9b9b9'], 10, 1.2, .9, -2);
+}
+function groundRoll(dt, P, sv){
+  // taxi: power to roll, tilt to steer, ease off to brake, tip up at speed to take off
+  player.pitch = damp(player.pitch, 0, 6, dt); player.bank = damp(player.bank, 0, 6, dt);
+  player.yaw -= input.roll * 1.1 * clamp(player.speed/15, .15, 1) * dt;
+  const t = thrNow();
+  if (t < .12) player.speed = Math.max(0, damp(player.speed, 0, 1.1, dt) - 2*dt);
+  else player.speed = damp(player.speed, t*P.max*.9, P.accel*.9, dt);
+  eu.set(0, player.yaw, 0); fwd.set(0,0,-1).applyEuler(eu);
+  player.pos.addScaledVector(fwd, player.speed*dt);
+  player.pos.y = groundH(player.pos.x, player.pos.z) + P.gearH;
+  if (player.speed > P.min*1.02 && input.pitch > .2) { player.onGround = false; player.pitch = .22; player.pos.y += .5; pop('Take off!'); Snd.whoosh(); }
+  if (player.pos.y - P.gearH < .3 && !runwayAt(player.pos.x, player.pos.z, 30, 30)) { // rolled into the water
+    if (S.mode === 'challenge') { player.onGround = false; crash(); } else { player.onGround = false; player.pitch = .4; player.speed = P.min; }
+  }
+}
+function applyPlaneTransform(){
+  planeRoot.position.copy(player.pos);
+  planeRoot.rotation.set(player.pitch, player.yaw, player.bank, 'YXZ');
+}
+const camOff = new THREE.Vector3(), lookAt = new THREE.Vector3();
+function updateCamera(dt, orbit=false){
+  const P = PLANES[S.planeIdx];
+  if (orbit) {
+    const a = S.t*.22, r = P.camDist*1.05;
+    camera.position.set(player.pos.x + Math.sin(a)*r, player.pos.y + 4 + Math.sin(S.t*.4)*2, player.pos.z + Math.cos(a)*r);
+    camera.lookAt(player.pos.x - (innerWidth > 800 ? Math.cos(a)*7 : 0), player.pos.y, player.pos.z + (innerWidth > 800 ? Math.sin(a)*7 : 0));
+    camera.fov = 50; camera.updateProjectionMatrix(); camYaw = player.yaw; camPitch = 0; return;
+  }
+  camYaw = damp(camYaw, player.yaw, 4, dt); camPitch = damp(camPitch, S.loop ? 0 : player.pitch*.6, 4, dt);
+  eu.set(camPitch, camYaw, 0);
+  camOff.set(0, P.camDist*.3, P.camDist).applyEuler(eu);
+  camera.position.copy(player.pos).add(camOff);
+  const cg = groundH(camera.position.x, camera.position.z) + 3; if (camera.position.y < cg) camera.position.y = cg;
+  fwd.set(0,0,-1).applyEuler(eu);
+  lookAt.copy(player.pos).addScaledVector(fwd, 22);
+  camera.lookAt(lookAt);
+  camera.rotateZ(player.bank*.22);
+  if (camShake > 0) { camera.position.x += rand(-1,1)*camShake*2; camera.position.y += rand(-1,1)*camShake*2; camShake = Math.max(0, camShake - dt*1.2); }
+  const sn = clamp((player.speed-P.min)/(P.max-P.min), 0, 1.3);
+  camera.fov = damp(camera.fov, 62 + sn*14, 3, dt); camera.updateProjectionMatrix();
+}
+
+/* ================= HUD ================= */
+const pv = new THREE.Vector3();
+function updateHUD(){
+  $('miniPlaneG').setAttribute('transform', `translate(0 ${(-input.pitch*22).toFixed(1)}) rotate(${(input.roll*35).toFixed(1)})`);
+  const P = PLANES[S.planeIdx];
+  $('hRings').textContent = S.rings; $('hScore').textContent = S.score; $('hCombo').textContent = 'x' + Math.max(1, S.combo); $('hDiff').textContent = DIFF_NAMES[diffLevel()];
+  $('hudTime').textContent = Math.ceil(Math.max(0,S.time)); $('hudTime').classList.toggle('low', S.time < 8);
+  $('gBand').classList.toggle('hidden', !P.band); if (P.band) { $('hBand').textContent = Math.round(S.band*100)+'%'; $('hBand').style.color = S.band < .2 ? 'var(--red)' : ''; }
+  $('hThr').style.height = (player.thr*100)+'%'; $('hThrN').textContent = Math.round(player.thr*100)+'%';
+  $('hSpd').textContent = Math.round(player.speed*3.6) + ' km/h';
+  $('hAlt').textContent = Math.round(player.pos.y) + ' m';
+  const fv = flightVisible(), tvv = thrVisible();
+  $('csFlight').classList.toggle('ok', fv); $('csThr').classList.toggle('ok', tvv);
+  const ban = $('banner');
+  let msg = null;
+  if (S.state === 'resume') msg = `Get ready… ${Math.max(1,Math.ceil(S.resumeT))}`;
+  else if (S.state === 'fly' && S.useHands && S.gest.hold > .15 && !S.gest.latched) msg = '✋✋ Pausing…';
+  else if (S.state === 'fly' && S.loop) msg = null;
+  else if (S.state === 'fly' && player.onGround && player.speed < 4) msg = 'On the runway! Pinch for power, then tip up to take off';
+  else if (S.state === 'fly' && player.onGround && player.speed > PLANES[S.planeIdx].min*1.02) msg = 'Tip your fingers up to take off!';
+  else if (S.state === 'fly' && S.useHands && !fv) msg = "Can't see your plane hand ✋";
+  if (msg) { ban.textContent = msg; ban.classList.remove('hidden'); } else ban.classList.add('hidden');
+  // nearest runway: distance + blue arrow
+  let nrw = null, nd = 1e9;
+  for (const R of RUNWAYS){ const d = Math.hypot(R.x-player.pos.x, R.z-player.pos.z); if (d < nd) { nd = d; nrw = R; } }
+  $('hRw').textContent = player.onGround ? 'On it!' : nd < 1000 ? Math.round(nd)+' m' : (nd/1000).toFixed(1)+' km';
+  edgeArrow($('arrowRw'), nrw && nd > 350 && S.state === 'fly' && !player.onGround ? new THREE.Vector3(nrw.x, nrw.h, nrw.z) : null);
+  // arrow to next ring
+  const ar = $('arrow'), r = course.rings[0];
+  if (r && S.state === 'fly') {
+    pv.copy(r.g.position).project(camera);
+    const behind = pv.z > 1;
+    let x = pv.x, y = pv.y; if (behind) { x = -x; y = -y; }
+    const off = behind || Math.abs(x) > .92 || Math.abs(y) > .88;
+    if (off) {
+      const ang = Math.atan2(y, x), m = Math.max(Math.abs(Math.cos(ang))/.88, Math.abs(Math.sin(ang))/.8);
+      const ex = Math.cos(ang)/m, ey = Math.sin(ang)/m;
+      ar.style.left = ((ex+1)/2*innerWidth - 16)+'px'; ar.style.top = ((1-ey)/2*innerHeight - 15)+'px';
+      ar.style.transform = `rotate(${Math.PI/2 - ang}rad)`; ar.classList.remove('hidden');
+    } else ar.classList.add('hidden');
+  } else ar.classList.add('hidden');
+}
+
+function edgeArrow(el, pos){
+  if (!pos) { el.classList.add('hidden'); return; }
+  pv.copy(pos).project(camera);
+  const behind = pv.z > 1; let x = pv.x, y = pv.y; if (behind) { x = -x; y = -y; }
+  if (!(behind || Math.abs(x) > .92 || Math.abs(y) > .88)) { el.classList.add('hidden'); return; }
+  const ang = Math.atan2(y, x), m = Math.max(Math.abs(Math.cos(ang))/.84, Math.abs(Math.sin(ang))/.74);
+  el.style.left = ((Math.cos(ang)/m+1)/2*innerWidth - 13)+'px'; el.style.top = ((1-Math.sin(ang)/m)/2*innerHeight - 12)+'px';
+  el.style.transform = `rotate(${Math.PI/2 - ang}rad)`; el.classList.remove('hidden');
+}
+
+/* ================= main loop ================= */
+let last = performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now-last)/1000); last = now; S.t += dt;
+  detectHands(now);
+  updatePhoneLink();
+  const P = PLANES[S.planeIdx];
+  if (S.state === 'fly') {
+    updateFlight(dt);
+    if (S.state === 'fly') {
+      updateRings(dt);
+      if (S.mode === 'challenge') { S.time -= dt; if (S.time <= 0) { S.time = 0; gameOver('time'); } }
+    }
+  } else if (S.state === 'crashed') {
+    S.crashT += dt; if (S.crashT > 2) gameOver('crash');
+  } else if (S.state === 'calib') {
+    updateCalibration(dt);
+  } else if (S.state === 'resume') {
+    S.resumeT -= dt;
+    if (S.resumeT <= 0) S.state = 'fly';
+  } else if (S.state === 'hangar') {
+    player.pos.y = START.y + Math.sin(S.t*1.3)*1.2; player.bank = Math.sin(S.t*.7)*.12; player.pitch = Math.sin(S.t*.9)*.04;
+  }
+  if (S.state !== 'crashed' && S.state !== 'over') applyPlaneTransform();
+  // two stop palms: pause / resume
+  if (S.useHands && ['fly','pause','resume'].includes(S.state)) {
+    if (S.t - H.stopSeen < .25) {
+      S.gest.hold += dt;
+      if (S.gest.hold > .9 && !S.gest.latched) { S.gest.latched = true; togglePause(); }
+    } else { S.gest.hold = 0; S.gest.latched = false; }
+    if (S.state === 'fly' && S.t - S.lastHands > 2.5) togglePause("Can't see any hands, so we've paused.");
+  }
+  const sn = clamp((player.speed-P.min)/(P.max-P.min), 0, 1);
+  const flyingish = ['fly','hangar','calib','resume','pause'].includes(S.state);
+  const ev = planeObj.update(flyingish && S.state !== 'pause' ? dt : 0, thrNow(), S.t, sn);
+  if (ev === 'flap' && (S.state === 'fly' || S.state === 'hangar')) Snd.flap(thrNow(), planeObj.light);
+  if (S.state === 'fly') emitFire(dt);
+  if (planeObj.gear) planeObj.gear.visible = player.onGround || (S.state === 'fly' && player.pos.y - groundH(player.pos.x, player.pos.z) < 40 && !!runwayAt(player.pos.x, player.pos.z, 300, 80));
+  if (S.state === 'fly' || S.state === 'hangar') updateTrails();
+  trailMat.uniforms.op.value = S.state === 'hangar' ? 0 : .12 + sn*.3;
+  updateParts(dt);
+  updateCamera(dt, S.state === 'hangar');
+  updateChunks(player.pos.x, player.pos.z);
+  water.position.x = Math.round(player.pos.x/50)*50; water.position.z = Math.round(player.pos.z/50)*50;
+  sky.position.copy(camera.position);
+  sun.position.copy(player.pos).addScaledVector(sunDir, 450); sun.target.position.copy(player.pos);
+  for (const c of clouds){ c.position.x += c.userData.v*dt;
+    const dx = c.position.x - player.pos.x, dz = c.position.z - player.pos.z;
+    if (dx > 1300) c.position.x -= 2600; else if (dx < -1300) c.position.x += 2600;
+    if (dz > 1300) c.position.z -= 2600; else if (dz < -1300) c.position.z += 2600; }
+  const vol = S.state === 'fly' || S.state === 'resume' ? 1 : S.state === 'hangar' || S.state === 'calib' ? .35 : S.state === 'pause' ? .1 : 0;
+  Snd.update(thrNow(), sn, vol);
+  if (['fly','pause','crashed','resume'].includes(S.state)) updateHUD();
+  renderer.render(scene, camera);
+}
+
+/* ================= boot ================= */
+buildRunways(); setPlane(S.planeIdx); renderPlayers(); renderModes(); renderSens(); renderClimb(); renderCourse(); resetPlayer();
+updateChunks(0, 0, true);
+showOnly('hangar');
+requestAnimationFrame(frame);
+window.SKY = { PH, phoneMsg, phoneCentre, phoneGo, RUNWAYS, runwayAt, groundH, beginCamCheck, drawCamCheck, afterCamCheck, S, player, H, keys, startFlight, goKeys, setPlane, course, beginCalibration, get cal(){return cal;}, input };
+} // end !IS_PAD
+</script>
+</body>
+</html>
