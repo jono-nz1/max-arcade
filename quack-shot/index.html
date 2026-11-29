@@ -87,8 +87,28 @@ button{font-family:inherit}
 .stat b{display:block;font:400 40px 'Lilita One'}
 .stat span{font:800 16px Nunito;color:#6b4a22}
 .rbtns{display:flex;gap:24px;justify-content:center;margin-top:18px}
-#resLb{text-align:left;max-width:420px;margin:0 auto}
-#resLb li.me{color:var(--red)}
+
+#modes,#levels{flex-direction:column;align-items:center;justify-content:flex-start;padding-top:150px;background:radial-gradient(ellipse at 50% 30%,rgba(20,26,69,.55),rgba(10,6,30,.9))}
+.mhead{font:400 64px 'Lilita One';color:var(--gold);text-shadow:0 5px 0 var(--red-dk);margin-bottom:30px;text-align:center}
+.mhead small{display:block;font:800 22px Nunito;color:#ffd9a8;text-shadow:none;letter-spacing:2px;margin-top:6px}
+.mrow{display:flex;gap:34px}
+.mode{cursor:none;width:380px;padding:18px 18px 22px;text-align:center;font-family:inherit;transition:transform .1s}
+.mode canvas{width:300px;height:190px;display:block;margin:0 auto 6px;border-radius:14px;background:#1d2b64}
+.mode h4{margin:0;font:400 40px 'Lilita One';color:var(--red)}
+.mode .ms{font:900 22px Nunito;color:#a0601a;margin-top:4px}
+.mode:hover,.mode.aimhover,.lvb:hover:not(:disabled),.lvb.aimhover:not(:disabled){transform:translateY(-4px) scale(1.03)}
+.lgrid{display:grid;grid-template-columns:repeat(5,170px);gap:22px}
+.lvb{cursor:none;height:150px;border-radius:20px;border:5px solid #b0661a;background:var(--cream);color:var(--ink);font-family:inherit;box-shadow:0 7px 0 #8a5a2b;transition:transform .1s}
+.lvb b{display:block;font:400 62px/1 'Lilita One'}
+.lvb span{display:block;font-size:28px;margin-top:6px;letter-spacing:2px;color:#e0a020}
+.lvb span i{font-style:normal;color:#d9c7a6}
+.lvb.next{border-color:var(--red);background:#fff;box-shadow:0 7px 0 var(--red-dk),0 0 30px rgba(255,200,80,.6)}
+.lvb:disabled{background:#5a4a6a;border-color:#3d3150;color:#2a2238;box-shadow:0 7px 0 #2a2238}
+.lvb:disabled span{visibility:hidden}
+.back{margin-top:34px}
+.stars{font-size:72px;letter-spacing:10px;line-height:1;margin:8px 0 2px;color:#e0a020}
+.stars i{font-style:normal;color:#d9c7a6}
+.goal{font:800 22px Nunito;color:#6b4a22}
 
 #enter{align-items:center;justify-content:center;flex-direction:column;background:rgba(8,6,25,.82);z-index:45;cursor:pointer}
 #enter .card{padding:34px 60px;text-align:center}
@@ -144,12 +164,6 @@ body.pad #stage{display:none}
       <div class="card tcard">
         <h3>Who's playing?</h3>
         <div class="chips" id="players"></div>
-        <div class="speed" style="margin-top:16px">Level:
-          <button class="chip" data-level="junior">Junior</button>
-          <button class="chip" data-level="normal">Normal</button>
-          <button class="chip" data-level="pro">Pro</button>
-        </div>
-        <div class="lvlnote" id="lvlNote"></div>
         <div class="lb" id="titleLb"></div>
       </div>
       <div class="card tcard">
@@ -171,7 +185,7 @@ body.pad #stage{display:none}
         <div class="mousehint">No phone? Use the mouse: click to shoot, right-click or Space to reload.</div>
       </div>
     </div>
-    <button class="btn" id="startBtn">START</button>
+    <button class="btn" id="startBtn">PLAY</button>
   </div>
 
   <div id="calib" class="ov">
@@ -186,16 +200,31 @@ body.pad #stage{display:none}
     <div class="card"><div class="rn" id="bRn"></div><h2 id="bTitle"></h2><p id="bTip"></p></div>
   </div>
 
+  <div id="modes" class="ov">
+    <div class="mhead">Training playgrounds<small id="mSub"></small></div>
+    <div class="mrow" id="modeRow"></div>
+    <button class="btn alt back" id="modesBack">◀ PLAYERS</button>
+  </div>
+
+  <div id="levels" class="ov">
+    <div class="mhead" id="lvHead">Duck Pond<small>Pass a level to unlock the next one</small></div>
+    <div class="lgrid" id="lvGrid"></div>
+    <button class="btn alt back" id="levelsBack">◀ PLAYGROUNDS</button>
+  </div>
+
   <div id="results" class="ov">
     <div class="card">
+      <div class="rn" id="resLv" style="font:900 22px Nunito;letter-spacing:4px;color:#a0601a"></div>
       <h2 id="resHead">Nice shooting!</h2>
+      <div class="stars" id="resStars"></div>
+      <div class="goal" id="resGoal"></div>
+      <div class="big" id="resScore" style="font-size:84px">0</div>
       <div id="resNew"></div>
-      <div class="big" id="resScore">0</div>
       <div class="stats" id="resStats"></div>
-      <div class="lb" id="resLb"></div>
       <div class="rbtns">
-        <button class="btn" id="againBtn">PLAY AGAIN</button>
-        <button class="btn alt" id="menuBtn">MENU</button>
+        <button class="btn" id="nextBtn">NEXT LEVEL ▶</button>
+        <button class="btn alt" id="againBtn">RETRY</button>
+        <button class="btn alt" id="menuBtn">LEVELS</button>
       </div>
     </div>
   </div>
@@ -562,7 +591,7 @@ function initGame() {
   addEventListener('keydown', e => {
     if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') $('nameOk').click(); return; }
     if (e.code === 'Space' || e.key === 'r' || e.key === 'R') { e.preventDefault(); startReload(); }
-    if (e.key === 'Escape' && (game.state === 'play' || game.state === 'intro')) showTitle();
+    if (e.key === 'Escape' && isPlaying()) showLevels(game.mode);
   });
 
   /* ---------------- networking (PeerJS) ---------------- */
@@ -620,7 +649,7 @@ function initGame() {
 
   function askCalibrate() {
     phone.wantCal = true;
-    if (game.state === 'play' || game.state === 'intro') game.paused = true;
+    if (isPlaying()) game.paused = true;
     $('calib').classList.add('show');
     sendPhone({ t: 'msg', text: 'Point at the bullseye and fire' });
   }
@@ -670,7 +699,7 @@ function initGame() {
     const add = document.createElement('button'); add.className = 'chip add'; add.textContent = '+ New';
     add.onclick = () => { $('nameDlg').classList.add('show'); $('nameIn').value = ''; setTimeout(() => $('nameIn').focus(), 50); };
     box.appendChild(add);
-    renderLb($('titleLb')); renderLevel();
+    renderTitleStars();
   }
   $('nameOk').onclick = () => {
     const n = $('nameIn').value.trim().slice(0, 12);
@@ -678,78 +707,135 @@ function initGame() {
     $('nameDlg').classList.remove('show'); renderPlayers();
   };
   $('nameCancel').onclick = () => $('nameDlg').classList.remove('show');
-  const getScores = () => store.get('quackshot.scores', []);
-  function renderLb(el, hiIndex) {
-    const s = getScores().slice(0, 5);
-    if (!s.length) { el.innerHTML = 'No high scores yet. Be the first!'; return; }
-    el.innerHTML = '🏆 Top scores<ol>' + s.map((r, i) => `<li${i === hiIndex ? ' class="me"' : ''}><b>${r.score}</b> ${escapeHtml(r.name)}${r.lv && r.lv !== 'normal' ? ' <small>(' + r.lv + ')</small>' : ''}</li>`).join('') + '</ol>';
-  }
   const escapeHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const LEVEL_NOTES = { junior: 'Fewer targets, more time. Gets harder only as you hit them.', normal: 'Steady build-up that follows how well you\'re shooting.', pro: 'Fast and busy from the start.' };
-  const defaultLevel = n => (n === 'Max' || n === 'Izzy') ? 'junior' : 'normal';
-  const getLevel = () => store.get('quackshot.level.' + player, defaultLevel(player));
-  function renderLevel() { const L = getLevel(); document.querySelectorAll('[data-level]').forEach(b => b.classList.toggle('sel', b.dataset.level === L)); $('lvlNote').textContent = LEVEL_NOTES[L]; }
-  document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { store.set('quackshot.level.' + player, b.dataset.level); renderLevel(); });
+  // progress per player: { pond: { stars: [10], best: [10] }, pop: {...}, sky: {...} }
+  function getProg(name = player) {
+    const pr = store.get('quackshot.prog.' + name, {});
+    ['pond', 'pop', 'sky'].forEach(m => { pr[m] = pr[m] || { stars: Array(10).fill(0), best: Array(10).fill(0) }; });
+    return pr;
+  }
+  const saveProg = pr => store.set('quackshot.prog.' + player, pr);
+  const starTotal = pr => ['pond', 'pop', 'sky'].reduce((n, m) => n + pr[m].stars.reduce((a, b) => a + b, 0), 0);
+  function renderTitleStars() {
+    const pr = getProg();
+    $('titleLb').innerHTML = `<b>${escapeHtml(player)}</b> has <b style="color:#e0a020">★ ${starTotal(pr)}</b> of 90 stars.<br>Three playgrounds, ten levels each. Pass a level to unlock the next.`;
+  }
   function renderSpeed() { document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('sel', +b.dataset.speed === speedIx)); }
   document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => { speedIx = +b.dataset.speed; store.set('quackshot.speed', speedIx); renderSpeed(); });
 
   /* ---------------- game state ---------------- */
-  const MAX_AMMO = 6, ROUND_LEN = 40;
-  const ROUNDS = [
-    { name: 'Duck Pond', tip: 'Shoot the ducks! Golden ducks are worth 50.' },
-    { name: 'Pop-Up Alley', tip: 'Bullseye scores 30. Don\'t shoot Nibbles!' },
-    { name: 'Sky Ducks', tip: 'They\'re flying! Quick shots score 20.' }
-  ];
-  const game = {
-    state: 'title', paused: false, round: 0, time: 0, stateT: 0,
-    score: 0, ammo: MAX_AMMO, reloading: 0, streak: 0, bestStreak: 0,
-    shots: 0, hits: 0, ducks: 0, bulls: 0, nibbles: 0,
-    things: [], parts: [], floats: [], shake: 0, flash: 0, spawn: {}, heat: 0.1
+  const MAX_AMMO = 6;
+  const MODES = {
+    pond: { name: 'Duck Pond', round: 0, noun: 'ducks', tip: 'Squeak the rubber ducks! Golden ones score extra.' },
+    pop: { name: 'Pop-Up Alley', round: 1, noun: 'targets', tip: 'Hit the targets before they drop. Don\'t shoot Nibbles!' },
+    sky: { name: 'Sky Ducks', round: 2, noun: 'ducks', tip: 'Get the flying ducks before they fly away!' }
   };
-  const reloadHint = () => usingPhone() ? 'Out of shells? Point off the screen and fire to reload.' : 'Out of shells? Right-click or press Space to reload.';
+  // Level 1 is gentle (one slow target at a time); level 10 is busy and quick.
+  function levelCfg(mode, lv) {
+    const t = (lv - 1) / 9, L = (a, b) => lerp(a, b, t);
+    if (mode === 'pond') return { count: 8 + Math.round(12 * t), rows: lv <= 3 ? [2] : lv <= 6 ? [1, 2] : [0, 1, 2], speed: L(.5, 1.5), maxA: Math.round(L(1, 6)), gap: L(2.4, .65), golden: .1 };
+    if (mode === 'pop') return { count: 6 + Math.round(14 * t), rows: lv <= 2 ? [2] : lv <= 5 ? [1, 2] : [0, 1, 2], life: L(3.8, 1.15), maxA: Math.round(L(1, 4)), gap: L(1.2, .35), cat: lv <= 2 ? 0 : L(.08, .22) };
+    return { count: 6 + Math.round(14 * t), speed: L(.5, 1.5), maxA: Math.round(L(1, 4)), gap: L(1.8, .5), stay: L(1.8, .9), golden: .1 };
+  }
+  const needFor = n => [Math.ceil(n * .6), Math.ceil(n * .8), n]; // hits for 1, 2, 3 stars
+  const game = {
+    state: 'title', paused: false, round: 0, mode: 'pond', lv: 1, cfg: null, time: 0, stateT: 0,
+    score: 0, ammo: MAX_AMMO, reloading: 0, streak: 0, bestStreak: 0,
+    shots: 0, hits: 0, ducks: 0, bulls: 0, nibbles: 0, total: 0, spawned: 0, tHits: 0, escaped: 0,
+    things: [], parts: [], floats: [], shake: 0, flash: 0, spawn: {}
+  };
+  const reloadHint = () => usingPhone() ? 'Out of shells? Point off the screen and fire, or tap Reload.' : 'Out of shells? Right-click or press Space to reload.';
+  const isPlaying = () => game.state === 'intro' || game.state === 'play' || game.state === 'roundEnd';
+  const OVS = ['title', 'modes', 'levels', 'results', 'banner'];
+  function only(id) { OVS.forEach(i => $(i).classList.toggle('show', i === id)); }
 
   function showTitle() {
     game.state = 'title'; game.things = []; game.parts = []; game.floats = [];
-    ['results', 'banner'].forEach(i => $(i).classList.remove('show'));
-    $('title').classList.add('show'); renderPlayers(); renderSpeed();
+    only('title'); renderPlayers(); renderSpeed();
   }
-  function newGame() {
+  function modeIcon(cv, mode) {
+    const c = cv.getContext('2d'), w = 300, h = 190; cv.width = w * 2; cv.height = h * 2; c.scale(2, 2);
+    if (mode === 'pond') {
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#24337a'); g.addColorStop(1, '#0f1640'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      c.save(); c.translate(150, 150); c.scale(1.05, 1.05); drawRailDuck(c, false, 0, false); c.restore();
+      c.fillStyle = '#2f8fd0'; c.fillRect(0, 140, w, 50); c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(0, 140, w, 4);
+    } else if (mode === 'pop') {
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#6a3b1c'); g.addColorStop(1, '#3a1d0b'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#6b4a22'; c.fillRect(145, 90, 10, 80); drawBull(c, 150, 78, 50);
+      drawCrate(c, { x: 150, top: 130, s: .9 });
+    } else {
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0b1438'); g.addColorStop(.6, '#33408a'); g.addColorStop(1, '#f0875f'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(240, 45, 22, 0, TAU); c.fill();
+      c.save(); c.translate(140, 95); c.scale(1.05, 1.05); drawSkyDuck(c, false, 1.2, false); c.restore();
+    }
+  }
+  function showModes() {
+    audio(); game.state = 'modes'; game.things = []; only('modes');
+    const pr = getProg(); $('mSub').textContent = escapeHtml(player) + ' · ★ ' + starTotal(pr) + ' of 90';
+    const row = $('modeRow'); row.innerHTML = '';
+    Object.entries(MODES).forEach(([k, m]) => {
+      const st = pr[k].stars, n = st.reduce((a, b) => a + b, 0), next = Math.min(10, st.findIndex(x => x === 0) + 1 || 10);
+      const b = document.createElement('button'); b.className = 'card mode';
+      b.innerHTML = `<canvas></canvas><h4>${m.name}</h4><div class="ms">★ ${n} / 30 · Level ${next}</div>`;
+      modeIcon(b.querySelector('canvas'), k);
+      b.onclick = () => showLevels(k);
+      row.appendChild(b);
+    });
+  }
+  function unlocked(st, lv) { return lv === 1 || st[lv - 2] > 0; }
+  function showLevels(mode) {
+    game.state = 'levels'; game.mode = mode; game.round = MODES[mode].round; game.things = []; only('levels');
+    $('lvHead').innerHTML = MODES[mode].name + '<small>Pass a level to unlock the next one</small>';
+    const st = getProg()[mode].stars, grid = $('lvGrid'); grid.innerHTML = '';
+    let nextLv = 0;
+    for (let lv = 1; lv <= 10; lv++) {
+      const b = document.createElement('button'), open = unlocked(st, lv);
+      if (open && !nextLv && st[lv - 1] === 0) nextLv = lv;
+      b.className = 'lvb' + (lv === nextLv ? ' next' : '');
+      b.disabled = !open;
+      b.innerHTML = `<b>${open ? lv : '🔒'}</b><span>${[1, 2, 3].map(i => i <= st[lv - 1] ? '★' : '<i>★</i>').join('')}</span>`;
+      b.onclick = () => startLevel(mode, lv);
+      grid.appendChild(b);
+    }
+  }
+  function startLevel(mode, lv) {
     audio();
-    Object.assign(game, { round: 0, score: 0, ammo: MAX_AMMO, reloading: 0, streak: 0, bestStreak: 0, shots: 0, hits: 0, ducks: 0, bulls: 0, nibbles: 0, paused: false, heat: 0.1 });
-    $('title').classList.remove('show'); $('results').classList.remove('show');
-    sendState(); startRound(0);
+    const cfg = levelCfg(mode, lv), m = MODES[mode];
+    Object.assign(game, { mode, lv, cfg, round: m.round, score: 0, ammo: MAX_AMMO, reloading: 0, streak: 0, bestStreak: 0, shots: 0, hits: 0, ducks: 0, bulls: 0, nibbles: 0,
+      total: cfg.count, spawned: 0, tHits: 0, escaped: 0, paused: false, time: 0, things: [], parts: [], floats: [], spawn: {}, state: 'intro', stateT: 0 });
+    if (mode === 'pop') setupCrates(cfg.rows);
+    sendState();
+    $('bRn').textContent = m.name.toUpperCase() + ' · LEVEL ' + lv;
+    $('bTitle').textContent = 'Hit ' + needFor(cfg.count)[0] + ' of ' + cfg.count + ' ' + m.noun;
+    $('bTip').textContent = m.tip + (lv <= 2 ? ' ' + reloadHint() : '');
+    only('banner'); sfx.start();
   }
-  function startRound(i) {
-    game.round = i; game.time = 0; game.things = []; game.parts = []; game.floats = []; game.spawn = {};
-    if (i > 0) game.heat = game.heat * 0.6;
-    game.state = 'intro'; game.stateT = 0; game.ammo = MAX_AMMO; game.reloading = 0; sendState();
-    if (i === 0) ROWS.forEach((r, ri) => { for (let k = 0; k < 3; k++) { const d = new RailDuck(ri, false, 1); d.x = r.dir > 0 ? 220 + k * 480 + ri * 90 : VW - 220 - k * 480 - ri * 90; d.v = ROWS[ri].sp * PROFILES[getLevel()].rail[0]; game.things.push(d); } });
-    $('bRn').textContent = 'ROUND ' + (i + 1) + ' OF 3';
-    $('bTitle').textContent = ROUNDS[i].name;
-    $('bTip').textContent = i === 0 ? ROUNDS[i].tip + ' ' + reloadHint() : ROUNDS[i].tip;
-    $('banner').classList.add('show');
-    sfx.start();
-    if (i === 1) setupCrates();
-  }
-  function endGame() {
-    game.state = 'results'; sfx.end();
-    const scores = getScores();
-    const best = scores.filter(s => s.name === player).reduce((m, s) => Math.max(m, s.score), 0);
-    const rec = { name: player, score: game.score, d: Date.now(), lv: getLevel() };
-    scores.push(rec); scores.sort((a, b) => b.score - a.score); store.set('quackshot.scores', scores.slice(0, 30));
-    const ix = scores.indexOf(rec);
+  function endLevel() {
+    game.state = 'results';
+    const n = game.total, need = needFor(n), h = game.tHits, stars = need.filter(x => h >= x).length;
+    const pr = getProg(), M = pr[game.mode], i = game.lv - 1;
+    const newBest = game.score > M.best[i], firstPass = stars > 0 && M.stars[i] === 0;
+    M.stars[i] = Math.max(M.stars[i], stars); M.best[i] = Math.max(M.best[i], game.score); saveProg(pr);
+    stars ? sfx.end() : sfx.ding(.7);
     const acc = game.shots ? Math.round(game.hits / game.shots * 100) : 0;
-    $('resHead').textContent = (game.score >= 600 ? 'Sharpshooter, ' : game.score >= 300 ? 'Nice shooting, ' : 'Good effort, ') + player + '!';
-    $('resNew').innerHTML = game.score > best && game.score > 0 ? '<div class="newhs">★ New personal best! ★</div>' : '';
+    $('resLv').textContent = MODES[game.mode].name.toUpperCase() + ' · LEVEL ' + game.lv;
+    $('resHead').textContent = stars === 3 ? 'Perfect, ' + player + '!' : stars === 2 ? 'Great shooting!' : stars === 1 ? 'Level passed!' : 'So close! Try again';
+    $('resStars').innerHTML = [1, 2, 3].map(k => k <= stars ? '★' : '<i>★</i>').join('');
+    $('resGoal').textContent = `You hit ${h} of ${n}. ` + (stars === 0 ? `Hit ${need[0]} to pass.` : stars < 3 ? `Hit ${need[stars]} for ${stars + 1} stars.` : 'Every single one!');
     $('resScore').textContent = game.score;
-    $('resStats').innerHTML = [[game.ducks, 'ducks'], [acc + '%', 'accuracy'], [game.bestStreak, 'best streak'], [game.nibbles, game.nibbles === 1 ? 'Nibbles hit 🙀' : 'Nibbles hits']]
+    $('resNew').innerHTML = newBest && game.score > 0 ? '<div class="newhs">★ Best score on this level! ★</div>' : '';
+    $('resStats').innerHTML = [[acc + '%', 'accuracy'], [game.bestStreak, 'best streak'], [game.bulls, 'bullseyes'], [game.nibbles, game.nibbles === 1 ? 'Nibbles hit 🙀' : 'Nibbles hits']]
       .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
-    renderLb($('resLb'), ix < 5 ? ix : -1);
-    $('results').classList.add('show');
+    $('nextBtn').style.display = stars > 0 && game.lv < 10 ? '' : 'none';
+    if (firstPass && game.lv < 10) toast('🔓 Level ' + (game.lv + 1) + ' unlocked!');
+    only('results');
   }
-  $('startBtn').onclick = newGame;
-  $('againBtn').onclick = newGame;
-  $('menuBtn').onclick = showTitle;
+  $('startBtn').onclick = showModes;
+  $('modesBack').onclick = showTitle;
+  $('levelsBack').onclick = showModes;
+  $('nextBtn').onclick = () => startLevel(game.mode, game.lv + 1);
+  $('againBtn').onclick = () => startLevel(game.mode, game.lv);
+  $('menuBtn').onclick = () => showLevels(game.mode);
 
   function startReload() {
     if (game.state !== 'play' || game.paused || game.reloading > 0 || game.ammo === MAX_AMMO) return;
@@ -764,16 +850,22 @@ function initGame() {
     if (game.ammo <= 0) { sfx.empty(); game.flash = 1; return; }
     game.ammo--; game.shots++; sfx.shot(); game.shake = 6; sendState();
     burst(x, y, 'puff');
+    // the shot goes through everything under the crosshair, so stacked ducks all get hit
     const list = game.things.filter(t => t.alive && t.hit).sort((a, b) => b.z - a.z);
-    for (const t of list) {
-      const r = t.hit(x, y);
-      if (r) { scoreHit(r, x, y); return; }
+    const res = [];
+    for (const t of list) { const r = t.hit(x, y); if (r) res.push(r); }
+    if (!res.length) { game.streak = 0; return; }
+    res.forEach((r, i) => scoreHit(r, x + i * 30, y - i * 50));
+    const good = res.filter(r => r.target).length;
+    if (good >= 2) {
+      const bonus = 25 * (good - 1) * good; game.score += bonus;
+      addFloat(x, y - 130, (good === 2 ? 'DOUBLE!' : good === 3 ? 'TRIPLE!' : good + '× COMBO!') + ' +' + bonus, '#7CFFB2', 52);
+      sfx.gold(); sendPhone({ t: 'hit', big: true });
     }
-    game.streak = 0; cool(.07);
   }
   function scoreHit(r, x, y) {
     if (r.pts > 0) {
-      game.hits++; game.streak++; game.heat = Math.min(1, game.heat + .05); game.bestStreak = Math.max(game.bestStreak, game.streak);
+      game.hits++; game.streak++; if (r.target) game.tHits++; game.bestStreak = Math.max(game.bestStreak, game.streak);
       const mult = Math.min(4, 1 + Math.floor(game.streak / 5));
       const pts = r.pts * mult;
       game.score += pts;
@@ -809,7 +901,7 @@ function initGame() {
     update(dt) {
       this.x += this.dir * this.v * dt;
       if (this.down > 0) { this.down += dt * 3.2; if (this.down > 1.6) this.alive = false; }
-      if (this.x < -140 || this.x > VW + 140) { this.alive = false; if (this.down === 0) cool(.02); }
+      if (this.x < -140 || this.x > VW + 140) { this.alive = false; if (this.down === 0) game.escaped++; }
     }
     bobY(t) { return this.down > 0 ? 0 : Math.sin(t * 5 + this.ph) * 3; }
     draw(c, t) {
@@ -830,7 +922,7 @@ function initGame() {
       this.down = 0.001; game.ducks++;
       burst(px, py, 'feather', this.golden ? '#ffe27a' : '#fff6c2'); burst(this.x, ROWS[this.row].y, 'splash');
       sfx.tinDuck(); if (this.golden) { sfx.gold(); burst(px, py, 'sparkle'); }
-      return { pts: this.golden ? 50 : 10, gold: this.golden, label: this.golden ? 'GOLDEN!' : '' };
+      return { target: true, pts: this.golden ? 50 : 10, gold: this.golden, label: this.golden ? 'GOLDEN!' : '' };
     }
   }
   function drawRailDuck(c, golden, t, hurt) {
@@ -858,7 +950,7 @@ function initGame() {
   /* ---------------- Round 2: pop-up targets ---------------- */
   const CRATE_ROWS = [{ y: 410, s: .72, xs: [330, 640, 960, 1270] }, { y: 575, s: .86, xs: [200, 530, 870, 1200, 1430] }, { y: 745, s: 1, xs: [380, 800, 1220] }];
   let crates = [];
-  function setupCrates() { crates = []; CRATE_ROWS.forEach((r, ri) => r.xs.forEach(x => crates.push({ x, top: r.y, s: r.s, row: ri, busy: false }))); }
+  function setupCrates(rows = [0, 1, 2]) { crates = []; CRATE_ROWS.forEach((r, ri) => { if (rows.includes(ri)) r.xs.forEach(x => crates.push({ x, top: r.y, s: r.s, row: ri, busy: false })); }); }
   class PopUp {
     constructor(crate, cat, life) {
       this.c = crate; crate.busy = true; this.cat = cat; this.life = life; this.t = 0; this.alive = true; this.z = crate.row * 10 + 1; this.down = 0;
@@ -868,7 +960,7 @@ function initGame() {
     cy() { const s = this.c.s; return lerp(this.c.top + this.R + 14, this.c.top - 92 * s, this.prog()); }
     update(dt) {
       this.t += dt; if (this.down > 0) this.down += dt;
-      if ((this.down === 0 && this.t > this.life) || this.down > 0.3) { this.alive = false; this.c.busy = false; if (this.down === 0 && !this.cat) cool(.08); }
+      if ((this.down === 0 && this.t > this.life) || this.down > 0.3) { this.alive = false; this.c.busy = false; if (this.down === 0 && !this.cat) game.escaped++; }
     }
     draw(c) {
       const s = this.c.s, x = this.c.x, y = this.cy();
@@ -882,14 +974,14 @@ function initGame() {
       const x = this.c.x, y = this.cy(), s = this.c.s;
       if (this.cat) {
         if (Math.abs(px - x) > 62 * s || Math.abs(py - y) > 70 * s) return null;
-        this.down = 0.001; game.nibbles++; cool(.05); sfx.meow(); burst(px, py, 'splinter', '#d8b98a');
+        this.down = 0.001; game.nibbles++; sfx.meow(); burst(px, py, 'splinter', '#d8b98a');
         return { pts: -25, label: 'Not Nibbles!' };
       }
       const d = Math.hypot(px - x, py - y) / this.R; if (d > 1) return null;
       this.down = 0.001; sfx.clunk(); burst(px, py, 'splinter', d < .25 ? '#ff4d4d' : '#ffffff');
-      if (d < .25) { game.bulls++; sfx.ding(1.2); burst(px, py, 'sparkle'); return { pts: 30, gold: true, label: 'BULLSEYE!' }; }
-      if (d < .6) { sfx.ding(); return { pts: 20 }; }
-      return { pts: 10 };
+      if (d < .25) { game.bulls++; sfx.ding(1.2); burst(px, py, 'sparkle'); return { target: true, pts: 30, gold: true, label: 'BULLSEYE!' }; }
+      if (d < .6) { sfx.ding(); return { target: true, pts: 20 }; }
+      return { target: true, pts: 10 };
     }
   }
   const easeOut = p => 1 - (1 - p) * (1 - p);
@@ -946,7 +1038,7 @@ function initGame() {
           if (this.x < 120 && this.vx < 0) this.vx *= -1; if (this.x > VW - 120 && this.vx > 0) this.vx *= -1;
           if (this.y < 130 && this.vy < 0) this.vy *= -1; if (this.y > 640 && this.vy > 0 && this.t > 1) this.vy *= -1;
         }
-        if (this.y < -120) { this.alive = false; cool(.08); addFloat(clamp(this.x, 120, VW - 120), 70, 'flew away!', '#c9d6ff', 28); }
+        if (this.y < -120) { this.alive = false; game.escaped++; addFloat(clamp(this.x, 120, VW - 120), 70, 'flew away!', '#c9d6ff', 28); }
       } else if (this.state === 'hit') { if (this.st > .25) { this.state = 'fall'; this.st = 0; } }
       else { this.vy += 1400 * dt; this.y += this.vy * dt; this.spin += dt * 10; if (this.y > VH + 100) this.alive = false; }
     }
@@ -965,7 +1057,7 @@ function initGame() {
       burst(px, py, 'feather', this.golden ? '#ffe27a' : '#e9dcc2');
       sfx.skyDuck(); if (this.golden) { sfx.gold(); burst(px, py, 'sparkle'); }
       const quick = this.t < 1.6;
-      return { pts: this.golden ? 75 : quick ? 25 : 20, gold: this.golden, label: this.golden ? 'GOLDEN!' : quick ? 'QUICK!' : '' };
+      return { target: true, pts: this.golden ? 75 : quick ? 25 : 20, gold: this.golden, label: this.golden ? 'GOLDEN!' : quick ? 'QUICK!' : '' };
     }
   }
   function drawSkyDuck(c, golden, flap, hurt) {
@@ -996,7 +1088,7 @@ function initGame() {
   function star5(c, x, y, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill(); }
 
   function drawBackdrop(c, t) {
-    const R = game.state === 'title' || game.state === 'results' ? 0 : game.round;
+    const R = isPlaying() || game.state === 'results' ? game.round : 0;
     if (R === 0) {
       const g = c.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#24337a'); g.addColorStop(1, '#0f1640'); c.fillStyle = g; c.fillRect(0, 0, VW, VH);
       c.fillStyle = 'rgba(255,214,102,.13)'; wallStars.forEach(s => star5(c, s.x, s.y, 16));
@@ -1084,19 +1176,29 @@ function initGame() {
       c.fillStyle = '#d62828'; roundRect(c, x - 10, y - 4, 20, 26, 7); c.fill();
       c.globalAlpha = 1;
     }
-    // timer
-    const left = Math.max(0, ROUND_LEN - game.time), cx = 1470, cy = 858;
-    c.font = "800 18px Nunito"; c.fillStyle = '#ffd9a8'; c.textAlign = 'right'; c.fillText('ROUND ' + (game.round + 1) + '/3', 1420, 858);
-    c.fillStyle = '#2a1606'; c.beginPath(); c.arc(cx, cy, 34, 0, TAU); c.fill();
-    c.strokeStyle = left < 6 ? '#ff4d4d' : '#ffc53d'; c.lineWidth = 7; c.beginPath(); c.arc(cx, cy, 30, -Math.PI / 2, -Math.PI / 2 + TAU * left / ROUND_LEN); c.stroke();
-    c.font = "400 30px 'Lilita One'"; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(Math.ceil(left), cx, cy + 2);
-    // reload prompt
+    // level progress: one pip per target, gold when hit, a flag at the pass mark
+    const n = game.total, need = needFor(n)[0], pw = Math.min(17, 330 / n), x0 = 1500 - n * pw;
+    c.font = "800 17px Nunito"; c.fillStyle = '#ffd9a8'; c.textAlign = 'right';
+    c.fillText(MODES[game.mode].name.toUpperCase() + ' · LEVEL ' + game.lv + ' · HIT ' + need + ' TO PASS', 1500, 836);
+    for (let i = 0; i < n; i++) {
+      const px = x0 + i * pw + pw / 2, py = 866, hit = i < game.tHits, gone = !hit && i < game.tHits + game.escaped;
+      c.fillStyle = hit ? '#ffc53d' : gone ? '#4a2c12' : '#8a6a40';
+      c.beginPath(); c.arc(px, py, pw * .36, 0, TAU); c.fill();
+      if (gone) { c.strokeStyle = '#c0392b'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(px - 4, py - 4); c.lineTo(px + 4, py + 4); c.moveTo(px + 4, py - 4); c.lineTo(px - 4, py + 4); c.stroke(); }
+    }
+    const fx2 = x0 + need * pw; c.strokeStyle = game.tHits >= need ? '#2fbf71' : '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(fx2, 850); c.lineTo(fx2, 884); c.stroke();
+    c.fillStyle = c.strokeStyle; c.beginPath(); c.moveTo(fx2, 850); c.lineTo(fx2 + 14, 855); c.lineTo(fx2, 860); c.fill();
+    // big centred reload warning
     if (game.state === 'play' && game.ammo === 0 && game.reloading <= 0) {
-      const a = .6 + .4 * Math.sin(t * 10);
-      c.globalAlpha = a; c.font = "400 64px 'Lilita One'"; c.lineWidth = 10; c.strokeStyle = '#5e0b0b'; c.strokeText('RELOAD!', 800, 760); c.fillStyle = '#ffc53d'; c.fillText('RELOAD!', 800, 760);
-      c.font = "900 22px Nunito"; c.fillStyle = '#fff'; c.lineWidth = 6; c.strokeStyle = '#000';
-      const hint = usingPhone() ? 'point off the screen & fire, or tap Reload' : 'right-click or Space';
-      c.strokeText(hint, 800, 805); c.fillText(hint, 800, 805); c.globalAlpha = 1;
+      const pulse = 1 + .06 * Math.sin(t * 10);
+      c.save(); c.translate(800, 440); c.scale(pulse, pulse);
+      c.fillStyle = 'rgba(40,6,6,.78)'; roundRect(c, -330, -95, 660, 190, 34); c.fill();
+      c.lineWidth = 6; c.strokeStyle = '#ffc53d'; c.stroke();
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = "400 110px 'Lilita One', sans-serif"; c.lineWidth = 12; c.strokeStyle = '#5e0b0b'; c.strokeText('RELOAD!', 0, -18); c.fillStyle = (Math.floor(t * 4) % 2) ? '#ffc53d' : '#ff4d4d'; c.fillText('RELOAD!', 0, -18);
+      c.font = "900 26px Nunito"; c.fillStyle = '#fff';
+      c.fillText(usingPhone() ? 'Point off the screen & fire, or tap Reload' : 'Right-click or press Space', 0, 58);
+      c.restore();
     }
     c.restore();
   }
@@ -1125,37 +1227,26 @@ function initGame() {
   }
 
   /* ---------------- spawning ---------------- */
-  // Each level gives an easy end and a hard end for every knob. Where we sit between them is
-  // "heat": it rises as you hit things and drops when you miss or let targets escape,
-  // and it's capped by how far through the round you are, so nobody gets swamped early.
-  const PROFILES = {
-    junior: { rail: [.65, 1.05], railGap: 1.45, life: [3.2, 2.1], popA: [1, 3], gap: [1.4, .8], cat: .08, sky: [.65, .95], skyA: [1, 3], skyGap: 1.5, stay: 1.35, golden: .12 },
-    normal: { rail: [.85, 1.35], railGap: 1.15, life: [2.6, 1.5], popA: [2, 4], gap: [1.05, .55], cat: .14, sky: [.85, 1.25], skyA: [2, 4], skyGap: 1.15, stay: 1.1, golden: .09 },
-    pro:    { rail: [1.0, 1.7], railGap: 1.0, life: [2.0, 1.1], popA: [2, 5], gap: [.75, .4], cat: .2, sky: [1.0, 1.5], skyA: [2, 5], skyGap: 1.0, stay: 1.0, golden: .08 }
-  };
-  function cool(n) { game.heat = Math.max(0, game.heat - n); }
-  function level() { const p = game.time / ROUND_LEN; return clamp(Math.min(game.heat, .15 + .85 * p), 0, 1); }
   function spawnTick(dt) {
-    const S = game.spawn, P = PROFILES[getLevel()], e = level(), L = r => lerp(r[0], r[1], e);
-    if (game.round === 0) {
-      const mul = L(P.rail);
-      ROWS.forEach((r, i) => {
-        S[i] = (S[i] ?? rand(0, 1)) - dt;
-        if (S[i] <= 0) { game.things.push(new RailDuck(i, Math.random() < P.golden, mul)); S[i] = rand(1.1, 2.2) * P.railGap / mul; }
-      });
-    } else if (game.round === 1) {
-      S.t = (S.t ?? .5) - dt;
-      const active = game.things.filter(t => t.alive && !t.cat).length;
-      if (S.t <= 0 && active < Math.round(L(P.popA))) {
-        const free = crates.filter(c => !c.busy);
-        if (free.length) { const cr = free[Math.floor(Math.random() * free.length)]; game.things.push(new PopUp(cr, Math.random() < P.cat, L(P.life))); }
-        S.t = L(P.gap);
-      }
-    } else {
-      S.t = (S.t ?? .3) - dt;
-      const active = game.things.filter(t => t.alive && t.state === 'fly').length;
-      if (S.t <= 0 && active < Math.round(L(P.skyA))) { game.things.push(new SkyDuck(Math.random() < P.golden, L(P.sky), P.stay)); S.t = rand(.6, 1.2) * P.skyGap * lerp(1, .65, e); }
+    const S = game.spawn, C = game.cfg;
+    S.t = (S.t ?? .4) - dt;
+    if (S.t > 0) return;
+    const live = game.things.filter(t => t.alive && !t.cat && !t.down && t.state !== 'hit' && t.state !== 'fall').length;
+    if (game.mode === 'pop' && C.cat && Math.random() < C.cat * .5) {
+      const free = crates.filter(c => !c.busy);
+      if (free.length && !game.things.some(t => t.cat && t.alive)) { game.things.push(new PopUp(free[Math.floor(Math.random() * free.length)], true, Math.max(1.6, C.life))); S.t = C.gap * .6; return; }
     }
+    if (game.spawned >= game.total || live >= C.maxA) { S.t = .1; return; }
+    if (game.mode === 'pond') {
+      const row = C.rows[Math.floor(Math.random() * C.rows.length)];
+      game.things.push(new RailDuck(row, Math.random() < C.golden, C.speed));
+    } else if (game.mode === 'pop') {
+      const free = crates.filter(c => !c.busy); if (!free.length) { S.t = .1; return; }
+      game.things.push(new PopUp(free[Math.floor(Math.random() * free.length)], false, C.life));
+    } else {
+      game.things.push(new SkyDuck(Math.random() < C.golden, C.speed, C.stay));
+    }
+    game.spawned++; S.t = C.gap * rand(.8, 1.2);
   }
 
   /* ---------------- main loop ---------------- */
@@ -1168,8 +1259,8 @@ function initGame() {
     const xh = $('xhair'), off = aim.x < 0 || aim.x > VW || aim.y < 0 || aim.y > VH;
     xh.style.transform = `translate(${clamp(aim.x, 8, VW - 8)}px,${clamp(aim.y, 8, VH - 8)}px)`;
     xh.classList.toggle('off', off && game.state === 'play');
-    xh.style.display = (game.state === 'title' || game.state === 'results') && !usingPhone() ? 'none' : '';
-    stage.style.cursor = (game.state === 'title' || game.state === 'results') && !usingPhone() ? 'default' : 'none';
+    xh.style.display = !isPlaying() && !usingPhone() ? 'none' : '';
+    stage.style.cursor = !isPlaying() && !usingPhone() ? 'default' : 'none';
     updateHover();
 
     // update
@@ -1178,12 +1269,15 @@ function initGame() {
       if (game.state === 'intro' && game.stateT > 2.8) { $('banner').classList.remove('show'); game.state = 'play'; game.stateT = 0; addFloat(VW / 2, 420, 'GO!', '#ffc53d', 110); }
       if (game.state === 'play') {
         game.time += dt; spawnTick(dt);
-        const left = ROUND_LEN - game.time;
-        if (left < 5.5 && Math.ceil(left) !== lastTick) { lastTick = Math.ceil(left); sfx.tick(); }
         if (game.reloading > 0) { game.reloading -= dt; if (game.reloading <= 0) { game.reloading = 0; game.ammo = MAX_AMMO; sfx.reloadDone(); sendState(); } }
-        if (game.time >= ROUND_LEN) { game.state = 'roundEnd'; game.stateT = 0; addFloat(VW / 2, 420, 'TIME!', '#fff', 110); sfx.ding(.8); }
+        const busy = game.things.some(o => o.alive && !o.cat && !o.down && o.state !== 'hit' && o.state !== 'fall');
+        if (game.spawned >= game.total && !busy) {
+          game.state = 'roundEnd'; game.stateT = 0; game.things.forEach(o => { if (o.cat) o.life = Math.min(o.life, o.t + .2); });
+          const ok = game.tHits >= needFor(game.total)[0];
+          addFloat(VW / 2, 420, ok ? 'LEVEL CLEAR!' : 'OUT OF ' + MODES[game.mode].noun.toUpperCase(), ok ? '#ffc53d' : '#fff', 96); sfx.ding(ok ? 1 : .8);
+        }
       } else if (game.state === 'roundEnd' && game.stateT > 1.8) {
-        if (game.round < 2) startRound(game.round + 1); else endGame();
+        endLevel();
       }
       if (game.state === 'play' || game.state === 'roundEnd') game.things.forEach(o => o.update(dt));
       game.things = game.things.filter(o => o.alive);
@@ -1194,7 +1288,7 @@ function initGame() {
     ctx.save();
     if (game.shake > 0) { ctx.translate(rand(-1, 1) * game.shake, rand(-1, 1) * game.shake); game.shake = Math.max(0, game.shake - dt * 40); }
     drawBackdrop(ctx, t);
-    const inGame = game.state !== 'title' && game.state !== 'results';
+    const inGame = isPlaying() || game.state === 'results';
     if (inGame && game.round === 0) {
       for (let r = 0; r < 3; r++) { game.things.filter(o => o.row === r).forEach(o => o.draw(ctx, t)); drawWater(ctx, r, t); }
     } else if (inGame && game.round === 1) {
@@ -1215,14 +1309,14 @@ function initGame() {
     drawParts(ctx, dt);
     drawFrame(ctx, t);
     drawCounter(ctx);
-    if (inGame) drawHud(ctx, t);
+    if (isPlaying()) drawHud(ctx, t);
     drawFloats(ctx, dt);
     ctx.restore();
     requestAnimationFrame(frame);
   }
 
   // expose a tiny hook for automated testing
-  window.__qs = { game, aim, fire, phone, onOrient, calibrate, startRound, newGame };
+  window.__qs = { game, aim, fire, phone, onOrient, calibrate, startLevel, showModes, showLevels, levelCfg };
 
   function unlockAudio() {
     const a = audio(true); if (!a) return;
