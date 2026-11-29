@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1030">
+<title>Quack Shot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+:root{
+  --ink:#2a1606; --cream:#fff4dc; --red:#d62828; --red-dk:#8f1414; --gold:#ffc53d;
+  --navy:#141a45; --wood:#8a5a2b; --wood-dk:#5b3716; --green:#2fbf71;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#1a1030;color:var(--cream);font-family:Nunito,system-ui,sans-serif;overflow:hidden}
+button{font-family:inherit}
+
+/* ============ LAPTOP GAME ============ */
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;cursor:none}
+#cv{position:absolute;left:0;top:0;width:1600px;height:900px;display:block}
+#xhair{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:50}
+#xhair svg{position:absolute;left:-38px;top:-38px;width:76px;height:76px;filter:drop-shadow(0 0 4px rgba(0,0,0,.8))}
+#xhair.off svg{opacity:.45}
+#xhair .tag{position:absolute;left:30px;top:24px;white-space:nowrap;font:900 18px Nunito;color:#fff;text-shadow:0 2px 4px #000;display:none}
+#xhair.off .tag{display:block}
+.ov{position:absolute;inset:0;display:none;z-index:20}
+.ov.show{display:flex}
+.card{background:var(--cream);color:var(--ink);border-radius:22px;border:6px solid var(--red);box-shadow:0 10px 0 var(--red-dk),0 20px 50px rgba(0,0,0,.5)}
+.btn{cursor:none;border:0;border-radius:16px;background:var(--red);color:#fff;font:400 34px 'Lilita One',sans-serif;letter-spacing:1px;padding:14px 34px;box-shadow:0 7px 0 var(--red-dk);transition:transform .08s}
+.btn.alt{background:#3a4aa8;box-shadow:0 7px 0 #222b6b}
+.btn:hover,.btn.aimhover{transform:translateY(-3px) scale(1.04);filter:brightness(1.12)}
+.btn:active{transform:translateY(4px);box-shadow:0 3px 0 var(--red-dk)}
+
+#title{flex-direction:column;align-items:center;justify-content:flex-start;padding-top:96px;background:radial-gradient(ellipse at 50% 30%,rgba(20,26,69,.55),rgba(10,6,30,.88))}
+.logo{font:400 128px/0.9 'Lilita One',sans-serif;color:var(--gold);letter-spacing:3px;text-shadow:0 6px 0 #b0661a,0 10px 0 var(--red-dk),0 18px 30px rgba(0,0,0,.6);transform:rotate(-3deg)}
+.sub{margin-top:18px;font:800 22px Nunito;color:#ffd9a8;letter-spacing:4px;text-transform:uppercase}
+.trow{display:flex;gap:34px;margin-top:34px;align-items:stretch}
+.tcard{padding:22px 28px;width:520px}
+.tcard h3{margin:0 0 14px;font:400 30px 'Lilita One';color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:12px}
+.chip{cursor:none;border:4px solid #e7cfa4;background:#fff;color:var(--ink);font:900 24px Nunito;border-radius:999px;padding:8px 22px}
+.chip.sel{background:var(--gold);border-color:#b0661a}
+.chip.aimhover,.chip:hover{border-color:var(--red)}
+.chip.add{border-style:dashed;color:#8a6a40}
+.lb{margin-top:16px;font:800 19px Nunito;color:#6b4a22}
+.lb ol{margin:6px 0 0;padding-left:26px}
+.lb li{padding:2px 0}
+.lb b{color:var(--ink)}
+.phone{display:flex;gap:20px;align-items:center}
+#qr{width:190px;height:190px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;border:3px solid #e7cfa4}
+#qr svg{width:176px;height:176px}
+.ptext{font:800 19px/1.35 Nunito;color:#6b4a22}
+.code{font:400 46px 'Lilita One';color:var(--ink);letter-spacing:6px}
+.pstat{margin-top:8px;font:900 20px Nunito;color:#a0601a}
+.pstat.ok{color:var(--green)}
+.speed{display:flex;gap:10px;margin-top:12px;align-items:center;font:900 18px Nunito;color:#6b4a22}
+.speed .chip{font-size:18px;padding:4px 14px;border-width:3px}
+.mousehint{margin-top:12px;font:700 16px Nunito;color:#8a6a40}
+#startBtn{margin-top:34px;font-size:52px;padding:16px 70px}
+
+#calib{align-items:center;justify-content:center;background:rgba(8,6,25,.72);flex-direction:column}
+.bull{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,#d62828 0 14%,#fff 14% 32%,#d62828 32% 50%,#fff 50% 68%,#d62828 68% 100%);box-shadow:0 0 0 8px #fff4dc,0 0 60px rgba(255,200,80,.6);animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.calibtext{position:absolute;top:120px;width:100%;text-align:center}
+.calibtext h2{font:400 64px 'Lilita One';color:var(--gold);margin:0;text-shadow:0 5px 0 var(--red-dk)}
+.calibtext p{font:800 26px Nunito;margin:12px 0 0}
+
+#banner{align-items:center;justify-content:center;pointer-events:none;flex-direction:column}
+#banner .card{padding:30px 60px;text-align:center;transform:rotate(-2deg)}
+#banner h2{margin:0;font:400 80px 'Lilita One';color:var(--red)}
+#banner .rn{font:900 26px Nunito;letter-spacing:6px;color:#a0601a}
+#banner p{margin:10px 0 0;font:800 26px Nunito}
+
+#results{align-items:center;justify-content:center;background:rgba(8,6,25,.75)}
+#results .card{padding:32px 50px;width:900px;text-align:center}
+#results h2{margin:0;font:400 64px 'Lilita One';color:var(--red)}
+.big{font:400 120px/1 'Lilita One';color:var(--ink);margin:6px 0}
+.newhs{display:inline-block;background:var(--gold);color:var(--ink);font:900 24px Nunito;padding:6px 18px;border-radius:999px;transform:rotate(-3deg);margin-bottom:8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0 18px}
+.stat{background:#fbe6bd;border-radius:14px;padding:10px}
+.stat b{display:block;font:400 40px 'Lilita One'}
+.stat span{font:800 16px Nunito;color:#6b4a22}
+.rbtns{display:flex;gap:24px;justify-content:center;margin-top:18px}
+#resLb{text-align:left;max-width:420px;margin:0 auto}
+#resLb li.me{color:var(--red)}
+
+#toast{position:absolute;left:50%;top:104px;transform:translateX(-50%);background:var(--ink);color:#fff;font:900 22px Nunito;padding:10px 22px;border-radius:999px;z-index:60;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+#nameDlg{align-items:center;justify-content:center;background:rgba(8,6,25,.7);z-index:40}
+#nameDlg .card{padding:26px 34px;text-align:center}
+#nameDlg input{font:900 32px Nunito;padding:10px 16px;border-radius:12px;border:4px solid #e7cfa4;width:340px;text-align:center;margin:14px 0 18px;cursor:text}
+
+/* ============ PHONE CONTROLLER ============ */
+#pad{display:none;position:fixed;inset:0;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));gap:12px;background:linear-gradient(#20154a,#120b2c);user-select:none;-webkit-user-select:none;touch-action:none}
+body.pad #pad{display:flex}
+body.pad #stage{display:none}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.plogo{font:400 28px 'Lilita One';color:var(--gold)}
+#pStatus{font:900 14px Nunito;padding:6px 12px;border-radius:999px;background:#3a2a6e}
+#pStatus.ok{background:var(--green);color:#06251a}
+#pAmmo{display:flex;gap:6px;justify-content:center;min-height:40px;align-items:center}
+.sh{width:16px;height:36px;border-radius:5px 5px 3px 3px;background:linear-gradient(90deg,#b8862b,#ffd970,#b8862b);position:relative}
+.sh:before{content:"";position:absolute;left:0;right:0;top:0;height:12px;border-radius:5px 5px 0 0;background:#d62828}
+.sh.spent{opacity:.2}
+.prow{display:flex;gap:12px}
+.pbtn{flex:1;border:0;border-radius:18px;font:400 24px 'Lilita One';padding:18px 6px;color:#fff;background:#3a4aa8;box-shadow:0 5px 0 #222b6b}
+.pbtn.rl{background:#b0661a;box-shadow:0 5px 0 #6b3b0b}
+.pbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #222b6b}
+#trigger{flex:1;border-radius:28px;background:radial-gradient(circle at 50% 40%,#ff5a4a,#d62828 60%,#8f1414);box-shadow:0 10px 0 #5e0b0b,inset 0 0 0 6px rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;flex-direction:column;font:400 64px 'Lilita One';letter-spacing:3px;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.3)}
+#trigger small{font:800 15px Nunito;letter-spacing:0;opacity:.8;margin-top:6px}
+#trigger.down{transform:translateY(6px) scale(.985);box-shadow:0 4px 0 #5e0b0b;filter:brightness(1.2)}
+#pMsg{text-align:center;font:800 15px Nunito;color:#c9b8ff;min-height:20px}
+#pGate{position:fixed;inset:0;background:rgba(10,6,30,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;z-index:5}
+#pGate h1{font:400 52px 'Lilita One';color:var(--gold);margin:0}
+#pGate p{font:800 18px/1.4 Nunito;margin:0;max-width:340px}
+#pGate input{font:400 40px 'Lilita One';letter-spacing:8px;text-align:center;width:220px;padding:8px;border-radius:14px;border:0;text-transform:uppercase}
+#pGo{font:400 32px 'Lilita One';border:0;border-radius:18px;padding:16px 40px;background:var(--red);color:#fff;box-shadow:0 6px 0 var(--red-dk)}
+</style>
+</head>
+<body>
+
+<!-- ================= LAPTOP ================= -->
+<div id="stage">
+  <canvas id="cv"></canvas>
+
+  <div id="title" class="ov">
+    <div class="logo">QUACK SHOT</div>
+    <div class="sub">Tucker Arcade shooting gallery</div>
+    <div class="trow">
+      <div class="card tcard">
+        <h3>Who's playing?</h3>
+        <div class="chips" id="players"></div>
+        <div class="lb" id="titleLb"></div>
+      </div>
+      <div class="card tcard">
+        <h3>Phone controller</h3>
+        <div class="phone">
+          <div id="qr">…</div>
+          <div class="ptext">
+            Scan with the phone camera, or open this page on the phone and type the code:
+            <div class="code" id="codeTxt">····</div>
+            <div class="pstat" id="phoneStat">Setting up…</div>
+          </div>
+        </div>
+        <div class="speed">Aim speed:
+          <button class="chip" data-speed="0">Steady</button>
+          <button class="chip" data-speed="1">Normal</button>
+          <button class="chip" data-speed="2">Zippy</button>
+        </div>
+        <div class="mousehint">No phone? Use the mouse: click to shoot, right-click or Space to reload.</div>
+      </div>
+    </div>
+    <button class="btn" id="startBtn">START</button>
+  </div>
+
+  <div id="calib" class="ov">
+    <div class="calibtext">
+      <h2>Aim at the bullseye!</h2>
+      <p>Point your phone at the middle of the screen and pull the trigger.</p>
+    </div>
+    <div class="bull"></div>
+  </div>
+
+  <div id="banner" class="ov">
+    <div class="card"><div class="rn" id="bRn"></div><h2 id="bTitle"></h2><p id="bTip"></p></div>
+  </div>
+
+  <div id="results" class="ov">
+    <div class="card">
+      <h2 id="resHead">Nice shooting!</h2>
+      <div id="resNew"></div>
+      <div class="big" id="resScore">0</div>
+      <div class="stats" id="resStats"></div>
+      <div class="lb" id="resLb"></div>
+      <div class="rbtns">
+        <button class="btn" id="againBtn">PLAY AGAIN</button>
+        <button class="btn alt" id="menuBtn">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="nameDlg" class="ov">
+    <div class="card">
+      <h3 style="margin:0;font:400 36px 'Lilita One';color:var(--red)">New player</h3>
+      <input id="nameIn" maxlength="12" placeholder="Name" autocomplete="off"><br>
+      <button class="btn" id="nameOk">ADD</button>
+      <button class="btn alt" id="nameCancel">CANCEL</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="xhair">
+    <svg viewBox="-38 -38 76 76"><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round">
+      <circle r="22"/><path d="M0-34v14M0 20v14M-34 0h14M20 0h14"/></g>
+      <g fill="none" stroke="#ff3b30" stroke-width="3.5" stroke-linecap="round">
+      <circle r="22"/><path d="M0-34v14M0 20v14M-34 0h14M20 0h14"/></g>
+      <circle r="3.5" fill="#ff3b30" stroke="#fff" stroke-width="1.5"/></svg>
+    <div class="tag">fire = reload</div>
+  </div>
+</div>
+
+<!-- ================= PHONE ================= -->
+<div id="pad">
+  <div class="ptop"><div class="plogo">QUACK SHOT</div><div id="pStatus">Connecting…</div></div>
+  <div id="pAmmo"></div>
+  <div class="prow"><button class="pbtn" id="pCal">Re-centre</button><button class="pbtn rl" id="pReload">Reload</button></div>
+  <div id="trigger">FIRE<small>Point off the screen &amp; fire to reload</small></div>
+  <div id="pMsg"></div>
+  <div id="pGate">
+    <h1>QUACK SHOT</h1>
+    <p id="pGateTxt">Your phone is the blaster. Hold it like a remote, top edge pointing at the laptop.</p>
+    <input id="pCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" style="display:none">
+    <button id="pGo">TAP TO START</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const PREFIX = 'tucker-quackshot-';
+const qs = new URLSearchParams(location.search);
+const IS_PAD = qs.has('join') || qs.has('pad');
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const wrapDeg = d => ((d % 360) + 540) % 360 - 180;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const sstore = {
+  get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+};
+
+if (IS_PAD) { document.body.classList.add('pad'); initPad(); } else { initGame(); }
+
+/* =====================================================================
+   PHONE CONTROLLER
+   ===================================================================== */
+function initPad() {
+  let code = (qs.get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  let peer = null, conn = null, started = false, lastSend = 0, gotOrient = false;
+  const status = (t, ok) => { const s = $('pStatus'); s.textContent = t; s.classList.toggle('ok', !!ok); };
+  const msg = t => $('pMsg').textContent = t || '';
+  if (!code) { $('pCode').style.display = ''; $('pGateTxt').textContent = 'Type the 4-letter code shown on the laptop.'; $('pGo').textContent = 'CONNECT'; }
+
+  function send(o) { if (conn && conn.open) { try { conn.send(o); } catch (e) {} } }
+
+  function renderAmmo(n, max) {
+    const a = $('pAmmo'); let h = '';
+    for (let i = 0; i < max; i++) h += '<div class="sh' + (i < n ? '' : ' spent') + '"></div>';
+    a.innerHTML = h;
+  }
+  renderAmmo(6, 6);
+
+  function connect() {
+    status('Connecting…');
+    if (!peer || peer.destroyed) {
+      peer = new Peer({ debug: 0 });
+      peer.on('open', () => openConn());
+      peer.on('error', e => { status('Retrying…'); msg('Connection problem (' + e.type + '). Retrying…'); setTimeout(connect, 2500); });
+      peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+    } else if (peer.open) openConn();
+  }
+  function openConn() {
+    if (conn) { try { conn.close(); } catch (e) {} }
+    conn = peer.connect(PREFIX + code, { serialization: 'json' });
+    const to = setTimeout(() => { if (!conn.open) { msg('Can\'t find the laptop. Check the code and that the game is open.'); connect(); } }, 7000);
+    conn.on('open', () => { clearTimeout(to); status('Connected', true); msg(gotOrient ? '' : 'Waiting for tilt data…'); send({ t: 'hello' }); });
+    conn.on('data', d => {
+      if (!d) return;
+      if (d.t === 's') renderAmmo(d.ammo, d.max);
+      if (d.t === 'hit' && navigator.vibrate) navigator.vibrate(d.big ? [30, 40, 60] : 25);
+      if (d.t === 'msg') msg(d.text);
+    });
+    conn.on('close', () => { status('Reconnecting…'); setTimeout(connect, 1200); });
+  }
+
+  // Orientation -> two pointing directions (top edge, and out the back)
+  function onOrient(e) {
+    if (e.alpha == null || e.beta == null) return;
+    gotOrient = true;
+    const now = performance.now();
+    if (now - lastSend < 14) return;
+    lastSend = now;
+    const r = Math.PI / 180;
+    const a = e.alpha * r, b = e.beta * r, g = (e.gamma || 0) * r;
+    const cX = Math.cos(b), sX = Math.sin(b), cY = Math.cos(g), sY = Math.sin(g), cZ = Math.cos(a), sZ = Math.sin(a);
+    // device +Y (top edge) in world frame
+    const tx = -cX * sZ, ty = cZ * cX, tz = sX;
+    // device -Z (out of the back / camera) in world frame
+    const bx = -(cY * sZ * sX + cZ * sY), by = -(sZ * sY - cZ * cY * sX), bz = -(cX * cY);
+    const deg = 180 / Math.PI;
+    send({ t: 'o', a: [
+      +(Math.atan2(tx, ty) * deg).toFixed(2), +(Math.asin(clamp(tz, -1, 1)) * deg).toFixed(2),
+      +(Math.atan2(bx, by) * deg).toFixed(2), +(Math.asin(clamp(bz, -1, 1)) * deg).toFixed(2)
+    ] });
+  }
+
+  async function start() {
+    if (!code) {
+      code = $('pCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (code.length < 4) { $('pCode').focus(); return; }
+    }
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const p = await DeviceOrientationEvent.requestPermission();
+        if (p !== 'granted') { $('pGateTxt').textContent = 'Motion access was declined. Close Safari fully, reopen the link and tap Allow.'; return; }
+      }
+    } catch (e) { $('pGateTxt').textContent = 'Couldn\'t get motion access: ' + e.message; return; }
+    window.addEventListener('deviceorientation', onOrient);
+    started = true;
+    $('pGate').style.display = 'none';
+    try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {}
+    setTimeout(() => { if (!gotOrient) msg('No tilt data from this phone. The page must be opened over https.'); }, 2500);
+    connect();
+  }
+  $('pGo').addEventListener('click', start);
+
+  const trig = $('trigger');
+  const fire = ev => { ev.preventDefault(); trig.classList.add('down'); send({ t: 'f' }); if (navigator.vibrate) navigator.vibrate(12); };
+  const up = ev => { ev.preventDefault(); trig.classList.remove('down'); };
+  trig.addEventListener('touchstart', fire, { passive: false });
+  trig.addEventListener('touchend', up, { passive: false });
+  trig.addEventListener('touchcancel', up, { passive: false });
+  trig.addEventListener('mousedown', fire); trig.addEventListener('mouseup', up);
+  const tap = (el, fn) => { el.addEventListener('touchstart', e => { e.preventDefault(); fn(); }, { passive: false }); el.addEventListener('click', fn); };
+  tap($('pReload'), () => send({ t: 'r' }));
+  tap($('pCal'), () => send({ t: 'c' }));
+  document.addEventListener('visibilitychange', async () => {
+    if (!document.hidden && started) { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {} if (!conn || !conn.open) connect(); }
+  });
+}
+
+/* =====================================================================
+   LAPTOP GAME
+   ===================================================================== */
+function initGame() {
+  const VW = 1600, VH = 900;
+  const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
+  let scale = 1, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    scale = Math.min(innerWidth / VW, innerHeight / VH);
+    const ox = (innerWidth - VW * scale) / 2, oy = (innerHeight - VH * scale) / 2;
+    stage.style.transform = `translate(${ox}px,${oy}px) scale(${scale})`;
+    cv.width = Math.round(VW * scale * dpr); cv.height = Math.round(VH * scale * dpr);
+  }
+  addEventListener('resize', resize); resize();
+
+  /* ---------------- audio ---------------- */
+  let AC = null, master = null, noiseBuf = null;
+  function audio() {
+    if (!AC) {
+      try {
+        AC = new (window.AudioContext || window.webkitAudioContext)();
+        master = AC.createGain(); master.gain.value = 0.55; master.connect(AC.destination);
+        noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate);
+        const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      } catch (e) { return null; }
+    }
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+  function tone(type, f0, f1, dur, vol, when = 0, filt) {
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let node = o;
+    if (filt) { const f = a.createBiquadFilter(); f.type = filt[0]; f.frequency.value = filt[1]; f.Q.value = filt[2] || 1; o.connect(f); node = f; }
+    node.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, freq, type = 'lowpass', when = 0) {
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + when, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
+  }
+  const sfx = {
+    shot() { noise(0.16, 0.9, 2600); tone('sine', 160, 45, 0.16, 0.7); },
+    empty() { tone('square', 1900, 1500, 0.03, 0.15); },
+    reload() { tone('square', 900, 700, 0.03, 0.15); tone('square', 1300, 1100, 0.04, 0.15, 0.16); noise(0.05, 0.3, 4000, 'highpass', 0.18); },
+    quack() { tone('sawtooth', 620, 380, 0.13, 0.35, 0, ['bandpass', 1100, 3]); tone('sawtooth', 560, 340, 0.16, 0.3, 0.14, ['bandpass', 1000, 3]); },
+    ding(p = 1) { tone('sine', 1320 * p, 0, 0.5, 0.25); tone('sine', 1980 * p, 0, 0.35, 0.12); },
+    clunk() { noise(0.12, 0.6, 600); tone('triangle', 220, 110, 0.12, 0.4); },
+    gold() { [0, .07, .14, .21].forEach((w, i) => tone('triangle', 880 * Math.pow(1.26, i), 0, 0.25, 0.2, w)); },
+    meow() { tone('sawtooth', 420, 760, 0.18, 0.25, 0, ['bandpass', 1400, 4]); tone('sawtooth', 760, 380, 0.3, 0.22, 0.18, ['bandpass', 1200, 4]); },
+    splash() { noise(0.3, 0.35, 1800, 'bandpass'); },
+    start() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, 0, 0.22, 0.22, i * 0.11)); },
+    end() { [784, 659, 523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, 0, 0.3, 0.22, i * 0.13)); },
+    tick() { tone('sine', 1500, 0, 0.05, 0.12); }
+  };
+
+  /* ---------------- input: aim ---------------- */
+  const aim = { x: VW / 2, y: VH / 2, rawX: VW / 2, rawY: VH / 2 };
+  const SPEEDS = [{ deg: 26, cut: 0.9 }, { deg: 20, cut: 1.3 }, { deg: 14, cut: 1.8 }];
+  let speedIx = store.get('quackshot.speed', 1);
+  class OneEuro {
+    constructor() { this.x = null; this.dx = 0; this.t = 0; }
+    alpha(cut, dt) { const tau = 1 / (TAU * cut); return 1 / (1 + tau / dt); }
+    f(v, t, minCut, beta) {
+      if (this.x == null) { this.x = v; this.t = t; return v; }
+      const dt = Math.max(1e-3, (t - this.t) / 1000); this.t = t;
+      const d = (v - this.x) / dt; this.dx = this.dx + this.alpha(1, dt) * (d - this.dx);
+      const cut = minCut + beta * Math.abs(this.dx);
+      this.x = this.x + this.alpha(cut, dt) * (v - this.x); return this.x;
+    }
+  }
+  const fx = new OneEuro(), fy = new OneEuro();
+  const phone = { conn: null, connected: false, calibrated: false, axis: 0, yaw0: 0, pitch0: 0, last: null, wantCal: false };
+
+  function onOrient(a) {
+    phone.last = a;
+    if (!phone.calibrated) return;
+    const yaw = a[phone.axis * 2], pitch = a[phone.axis * 2 + 1];
+    const dy = wrapDeg(yaw - phone.yaw0), dp = pitch - phone.pitch0;
+    const sp = SPEEDS[speedIx], ppd = (VW / 2) / sp.deg;
+    const t = performance.now();
+    const sx = fx.f(dy, t, sp.cut, 0.06), sy = fy.f(dp, t, sp.cut, 0.06);
+    aim.rawX = VW / 2 + sx * ppd; aim.rawY = VH / 2 - sy * ppd;
+  }
+  function calibrate() {
+    const a = phone.last; if (!a) { toast('No tilt data from the phone yet'); return false; }
+    phone.axis = Math.abs(a[1]) <= Math.abs(a[3]) ? 0 : 1;
+    phone.yaw0 = a[phone.axis * 2]; phone.pitch0 = a[phone.axis * 2 + 1];
+    fx.x = null; fy.x = null; phone.calibrated = true;
+    aim.rawX = VW / 2; aim.rawY = VH / 2;
+    return true;
+  }
+  const usingPhone = () => phone.connected && phone.calibrated;
+
+  stage.addEventListener('mousemove', e => {
+    if (usingPhone()) return;
+    const r = stage.getBoundingClientRect();
+    aim.rawX = (e.clientX - r.left) / scale; aim.rawY = (e.clientY - r.top) / scale;
+  });
+  cv.addEventListener('mousedown', e => {
+    audio();
+    if (e.button === 0) {
+      if (usingPhone()) return;
+      const r = stage.getBoundingClientRect();
+      fire((e.clientX - r.left) / scale, (e.clientY - r.top) / scale);
+    } else if (e.button === 2) startReload();
+  });
+  stage.addEventListener('contextmenu', e => { e.preventDefault(); if (game.state === 'play') startReload(); });
+  addEventListener('keydown', e => {
+    if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') $('nameOk').click(); return; }
+    if (e.code === 'Space' || e.key === 'r' || e.key === 'R') { e.preventDefault(); startReload(); }
+    if (e.key === 'Escape' && (game.state === 'play' || game.state === 'intro')) showTitle();
+  });
+
+  /* ---------------- networking (PeerJS) ---------------- */
+  let peer = null, hostCode = sstore.get('quackshot.code');
+  const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const genCode = () => Array.from({ length: 4 }, () => ALPH[Math.floor(Math.random() * ALPH.length)]).join('');
+  function phoneStat(t, ok) { const s = $('phoneStat'); s.textContent = t; s.classList.toggle('ok', !!ok); }
+  function startHost(fresh) {
+    if (typeof Peer === 'undefined') { phoneStat('Phone link unavailable offline. Mouse works!'); return; }
+    if (!hostCode || fresh) { hostCode = genCode(); sstore.set('quackshot.code', hostCode); }
+    if (peer) { try { peer.destroy(); } catch (e) {} }
+    phoneStat('Setting up…');
+    peer = new Peer(PREFIX + hostCode, { debug: 0 });
+    peer.on('open', () => { showCode(); phoneStat(phone.connected ? 'Phone connected ✓' : 'Waiting for phone…', phone.connected); });
+    peer.on('error', e => {
+      if (e.type === 'unavailable-id') { startHost(true); return; }
+      if (e.type === 'peer-unavailable') return;
+      phoneStat('Link problem (' + e.type + '), retrying…'); setTimeout(() => startHost(false), 4000);
+    });
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+    peer.on('connection', c => {
+      c.on('open', () => {
+        if (phone.conn && phone.conn !== c) { try { phone.conn.close(); } catch (e) {} }
+        phone.conn = c; phone.connected = true; phone.calibrated = false;
+        phoneStat('Phone connected ✓', true); toast('📱 Phone connected!');
+        sendState(); askCalibrate();
+      });
+      c.on('data', d => {
+        if (!d || c !== phone.conn) return;
+        if (d.t === 'o') onOrient(d.a);
+        else if (d.t === 'f') phoneFire();
+        else if (d.t === 'r') startReload();
+        else if (d.t === 'c') askCalibrate();
+      });
+      c.on('close', () => {
+        if (c !== phone.conn) return;
+        phone.connected = false; phone.calibrated = false; phone.conn = null;
+        phoneStat('Phone disconnected. Waiting…'); toast('Phone disconnected (mouse still works)');
+        if ($('calib').classList.contains('show')) closeCalib();
+      });
+    });
+  }
+  function showCode() {
+    $('codeTxt').textContent = hostCode;
+    const url = location.origin + location.pathname + '?join=' + hostCode;
+    if (location.protocol === 'file:') { $('qr').innerHTML = '<div style="padding:12px;font:800 15px Nunito;color:#8a6a40;text-align:center">Open from GitHub Pages (https) to use the phone</div>'; return; }
+    try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 5, margin: 1, scalable: true }); }
+    catch (e) { $('qr').textContent = 'QR unavailable'; }
+  }
+  function sendPhone(o) { if (phone.conn && phone.conn.open) { try { phone.conn.send(o); } catch (e) {} } }
+  function sendState() { sendPhone({ t: 's', ammo: game.ammo, max: MAX_AMMO }); }
+
+  function askCalibrate() {
+    phone.wantCal = true;
+    if (game.state === 'play' || game.state === 'intro') game.paused = true;
+    $('calib').classList.add('show');
+    sendPhone({ t: 'msg', text: 'Point at the bullseye and fire' });
+  }
+  function closeCalib() {
+    phone.wantCal = false; $('calib').classList.remove('show'); game.paused = false;
+  }
+  function phoneFire() {
+    audio();
+    if (phone.wantCal) {
+      if (calibrate()) { closeCalib(); sfx.ding(); sendPhone({ t: 'msg', text: '' }); toast('Aim locked in! 🎯'); }
+      return;
+    }
+    if (!phone.calibrated) return;
+    fire(aim.rawX, aim.rawY, true);
+  }
+
+  // click HTML buttons by shooting them with the phone
+  function clickAt(x, y) {
+    const r = stage.getBoundingClientRect();
+    const el = document.elementFromPoint(r.left + x * scale, r.top + y * scale);
+    const b = el && el.closest('button');
+    if (b) { sfx.shot(); b.click(); }
+  }
+  let hoverEl = null;
+  function updateHover() {
+    if (!usingPhone() || game.state === 'play') { if (hoverEl) { hoverEl.classList.remove('aimhover'); hoverEl = null; } return; }
+    const r = stage.getBoundingClientRect();
+    const el = document.elementFromPoint(r.left + aim.x * scale, r.top + aim.y * scale);
+    const b = el && el.closest('button');
+    if (b !== hoverEl) { if (hoverEl) hoverEl.classList.remove('aimhover'); hoverEl = b; if (b) b.classList.add('aimhover'); }
+  }
+
+  let toastT = 0;
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200); }
+
+  /* ---------------- players & scores ---------------- */
+  let players = store.get('quackshot.players', ['Max', 'Izzy', 'Dad', 'Mum']);
+  let player = store.get('quackshot.player', players[0]);
+  if (!players.includes(player)) player = players[0];
+  function renderPlayers() {
+    const box = $('players'); box.innerHTML = '';
+    players.forEach(p => {
+      const b = document.createElement('button'); b.className = 'chip' + (p === player ? ' sel' : ''); b.textContent = p;
+      b.onclick = () => { player = p; store.set('quackshot.player', p); renderPlayers(); };
+      box.appendChild(b);
+    });
+    const add = document.createElement('button'); add.className = 'chip add'; add.textContent = '+ New';
+    add.onclick = () => { $('nameDlg').classList.add('show'); $('nameIn').value = ''; setTimeout(() => $('nameIn').focus(), 50); };
+    box.appendChild(add);
+    renderLb($('titleLb'));
+  }
+  $('nameOk').onclick = () => {
+    const n = $('nameIn').value.trim().slice(0, 12);
+    if (n) { if (!players.includes(n)) players.push(n); player = n; store.set('quackshot.players', players); store.set('quackshot.player', n); }
+    $('nameDlg').classList.remove('show'); renderPlayers();
+  };
+  $('nameCancel').onclick = () => $('nameDlg').classList.remove('show');
+  const getScores = () => store.get('quackshot.scores', []);
+  function renderLb(el, hiIndex) {
+    const s = getScores().slice(0, 5);
+    if (!s.length) { el.innerHTML = 'No high scores yet. Be the first!'; return; }
+    el.innerHTML = '🏆 Top scores<ol>' + s.map((r, i) => `<li${i === hiIndex ? ' class="me"' : ''}><b>${r.score}</b> ${escapeHtml(r.name)}</li>`).join('') + '</ol>';
+  }
+  const escapeHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function renderSpeed() { document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('sel', +b.dataset.speed === speedIx)); }
+  document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => { speedIx = +b.dataset.speed; store.set('quackshot.speed', speedIx); renderSpeed(); });
+
+  /* ---------------- game state ---------------- */
+  const MAX_AMMO = 6, ROUND_LEN = 40;
+  const ROUNDS = [
+    { name: 'Duck Pond', tip: 'Shoot the ducks! Golden ducks are worth 50.' },
+    { name: 'Pop-Up Alley', tip: 'Bullseye scores 30. Don\'t shoot Nibbles!' },
+    { name: 'Sky Ducks', tip: 'They\'re flying! Quick shots score 20.' }
+  ];
+  const game = {
+    state: 'title', paused: false, round: 0, time: 0, stateT: 0,
+    score: 0, ammo: MAX_AMMO, reloading: 0, streak: 0, bestStreak: 0,
+    shots: 0, hits: 0, ducks: 0, bulls: 0, nibbles: 0,
+    things: [], parts: [], floats: [], shake: 0, flash: 0, spawn: {}
+  };
+  const reloadHint = () => usingPhone() ? 'Out of shells? Point off the screen and fire to reload.' : 'Out of shells? Right-click or press Space to reload.';
+
+  function showTitle() {
+    game.state = 'title'; game.things = []; game.parts = []; game.floats = [];
+    ['results', 'banner'].forEach(i => $(i).classList.remove('show'));
+    $('title').classList.add('show'); renderPlayers(); renderSpeed();
+  }
+  function newGame() {
+    audio();
+    Object.assign(game, { round: 0, score: 0, ammo: MAX_AMMO, reloading: 0, streak: 0, bestStreak: 0, shots: 0, hits: 0, ducks: 0, bulls: 0, nibbles: 0, paused: false });
+    $('title').classList.remove('show'); $('results').classList.remove('show');
+    sendState(); startRound(0);
+  }
+  function startRound(i) {
+    game.round = i; game.time = 0; game.things = []; game.parts = []; game.floats = []; game.spawn = {};
+    game.state = 'intro'; game.stateT = 0; game.ammo = MAX_AMMO; game.reloading = 0; sendState();
+    if (i === 0) ROWS.forEach((r, ri) => { for (let k = 0; k < 3; k++) { const d = new RailDuck(ri, false, 1); d.x = r.dir > 0 ? 220 + k * 480 + ri * 90 : VW - 220 - k * 480 - ri * 90; game.things.push(d); } });
+    $('bRn').textContent = 'ROUND ' + (i + 1) + ' OF 3';
+    $('bTitle').textContent = ROUNDS[i].name;
+    $('bTip').textContent = i === 0 ? ROUNDS[i].tip + ' ' + reloadHint() : ROUNDS[i].tip;
+    $('banner').classList.add('show');
+    sfx.start();
+    if (i === 1) setupCrates();
+  }
+  function endGame() {
+    game.state = 'results'; sfx.end();
+    const scores = getScores();
+    const best = scores.filter(s => s.name === player).reduce((m, s) => Math.max(m, s.score), 0);
+    const rec = { name: player, score: game.score, d: Date.now() };
+    scores.push(rec); scores.sort((a, b) => b.score - a.score); store.set('quackshot.scores', scores.slice(0, 30));
+    const ix = scores.indexOf(rec);
+    const acc = game.shots ? Math.round(game.hits / game.shots * 100) : 0;
+    $('resHead').textContent = (game.score >= 600 ? 'Sharpshooter, ' : game.score >= 300 ? 'Nice shooting, ' : 'Good effort, ') + player + '!';
+    $('resNew').innerHTML = game.score > best && game.score > 0 ? '<div class="newhs">★ New personal best! ★</div>' : '';
+    $('resScore').textContent = game.score;
+    $('resStats').innerHTML = [[game.ducks, 'ducks'], [acc + '%', 'accuracy'], [game.bestStreak, 'best streak'], [game.nibbles, game.nibbles === 1 ? 'Nibbles hit 🙀' : 'Nibbles hits']]
+      .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+    renderLb($('resLb'), ix < 5 ? ix : -1);
+    $('results').classList.add('show');
+  }
+  $('startBtn').onclick = newGame;
+  $('againBtn').onclick = newGame;
+  $('menuBtn').onclick = showTitle;
+
+  function startReload() {
+    if (game.state !== 'play' || game.paused || game.reloading > 0 || game.ammo === MAX_AMMO) return;
+    game.reloading = 0.55; sfx.reload();
+  }
+
+  function fire(x, y, fromPhone) {
+    if (game.state !== 'play') { if (fromPhone) clickAt(x, y); return; }
+    if (game.paused) return;
+    if (x < 0 || x > VW || y < 0 || y > VH) { startReload(); return; }
+    if (game.reloading > 0) return;
+    if (game.ammo <= 0) { sfx.empty(); game.flash = 1; return; }
+    game.ammo--; game.shots++; sfx.shot(); game.shake = 6; sendState();
+    burst(x, y, 'puff');
+    const list = game.things.filter(t => t.alive && t.hit).sort((a, b) => b.z - a.z);
+    for (const t of list) {
+      const r = t.hit(x, y);
+      if (r) { scoreHit(r, x, y); return; }
+    }
+    game.streak = 0;
+  }
+  function scoreHit(r, x, y) {
+    if (r.pts > 0) {
+      game.hits++; game.streak++; game.bestStreak = Math.max(game.bestStreak, game.streak);
+      const mult = Math.min(4, 1 + Math.floor(game.streak / 5));
+      const pts = r.pts * mult;
+      game.score += pts;
+      addFloat(x, y - 20, '+' + pts + (mult > 1 ? ' ×' + mult : ''), r.gold ? '#ffd23f' : '#fff');
+      if (r.label) addFloat(x, y - 70, r.label, '#ffd23f', 30);
+      sendPhone({ t: 'hit', big: !!r.gold || pts >= 30 });
+      if (game.streak > 0 && game.streak % 5 === 0) addFloat(VW / 2, 200, 'STREAK ×' + mult + '!', '#ffd23f', 56);
+    } else {
+      game.streak = 0; game.score = Math.max(0, game.score + r.pts);
+      addFloat(x, y - 20, r.pts + '', '#ff6b6b');
+      if (r.label) addFloat(x, y - 70, r.label, '#ff9b9b', 32);
+      sendPhone({ t: 'hit', big: true });
+    }
+  }
+  function addFloat(x, y, text, col, size = 40) { game.floats.push({ x, y, text, col, size, t: 0 }); }
+  function burst(x, y, kind, col) {
+    const P = game.parts;
+    if (kind === 'puff') { for (let i = 0; i < 6; i++) P.push({ k: 'puff', x, y, vx: rand(-60, 60), vy: rand(-60, 30), r: rand(6, 12), t: 0, life: rand(.25, .4) }); P.push({ k: 'star', x, y, t: 0, life: .12 }); }
+    if (kind === 'feather') for (let i = 0; i < 10; i++) P.push({ k: 'feather', x: x + rand(-20, 20), y: y + rand(-20, 20), vx: rand(-160, 160), vy: rand(-260, -40), a: rand(0, TAU), va: rand(-8, 8), t: 0, life: rand(.8, 1.3), col: col || '#fff2a8' });
+    if (kind === 'splash') for (let i = 0; i < 14; i++) P.push({ k: 'drop', x: x + rand(-30, 30), y, vx: rand(-140, 140), vy: rand(-380, -150), r: rand(3, 7), t: 0, life: rand(.5, .8) });
+    if (kind === 'splinter') for (let i = 0; i < 12; i++) P.push({ k: 'splinter', x, y, vx: rand(-250, 250), vy: rand(-300, -50), a: rand(0, TAU), va: rand(-12, 12), t: 0, life: rand(.5, .9), col: col || '#fff' });
+    if (kind === 'sparkle') for (let i = 0; i < 16; i++) { const a = rand(0, TAU), s = rand(120, 320); P.push({ k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: rand(.4, .7) }); }
+  }
+
+  /* ---------------- Round 1: rail ducks ---------------- */
+  const ROWS = [{ y: 360, s: .78, dir: 1, sp: 150 }, { y: 545, s: .9, dir: -1, sp: 200 }, { y: 735, s: 1.02, dir: 1, sp: 250 }];
+  class RailDuck {
+    constructor(row, golden, speedMul) {
+      const R = ROWS[row]; this.row = row; this.s = R.s; this.dir = R.dir; this.v = R.sp * speedMul * (golden ? 1.5 : 1);
+      this.x = this.dir > 0 ? -90 : VW + 90; this.base = R.y + 6; this.golden = golden; this.alive = true; this.down = 0; this.z = row * 10 + 1;
+      this.ph = rand(0, TAU);
+    }
+    update(dt) {
+      this.x += this.dir * this.v * dt;
+      if (this.down > 0) { this.down += dt * 3.2; if (this.down > 1.6) this.alive = false; }
+      if (this.x < -140 || this.x > VW + 140) this.alive = false;
+    }
+    bobY(t) { return this.down > 0 ? 0 : Math.sin(t * 5 + this.ph) * 3; }
+    draw(c, t) {
+      c.save(); c.translate(this.x, this.base + this.bobY(t)); c.scale(this.s * this.dir, this.s);
+      const k = this.down > 0 ? Math.max(0, Math.cos(Math.min(1, this.down) * Math.PI / 2)) : 1;
+      c.scale(1, k);
+      c.fillStyle = '#6b4a22'; c.fillRect(-5, -10, 10, 50);
+      drawRailDuck(c, this.golden, t, this.down > 0);
+      c.restore();
+    }
+    hit(px, py) {
+      if (this.down > 0) return null;
+      if (py > ROWS[this.row].y + 4) return null; // hidden by water
+      const lx = (px - this.x) / this.s * this.dir, ly = (py - (this.base + this.bobY(perfT))) / this.s;
+      const inBody = ((lx) / 52) ** 2 + ((ly + 40) / 34) ** 2 <= 1;
+      const inHead = (lx - 30) ** 2 + (ly + 80) ** 2 <= 26 * 26;
+      if (!inBody && !inHead) return null;
+      this.down = 0.001; game.ducks++;
+      burst(px, py, 'feather', this.golden ? '#ffe27a' : '#fff6c2'); burst(this.x, ROWS[this.row].y, 'splash');
+      if (this.golden) { sfx.gold(); burst(px, py, 'sparkle'); } else sfx.quack();
+      return { pts: this.golden ? 50 : 10, gold: this.golden, label: this.golden ? 'GOLDEN!' : '' };
+    }
+  }
+  function drawRailDuck(c, golden, t, hurt) {
+    const body = golden ? '#ffc21a' : '#ffe14d', shade = golden ? '#e39b00' : '#f2b822', line = golden ? '#8a5200' : '#a8700a';
+    c.lineWidth = 4; c.strokeStyle = line; c.lineJoin = 'round';
+    c.fillStyle = body;
+    c.beginPath(); c.moveTo(-40, -52); c.lineTo(-66, -70); c.lineTo(-58, -44); c.lineTo(-44, -30); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(0, -40, 50, 32, 0, 0, TAU); c.fill(); c.stroke();
+    c.beginPath(); c.arc(30, -80, 24, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = shade; c.beginPath(); c.ellipse(-8, -42, 26, 15, -0.25, 0, TAU); c.fill();
+    c.strokeStyle = line; c.lineWidth = 3; c.beginPath(); c.moveTo(-24, -44); c.quadraticCurveTo(-8, -34, 10, -42); c.stroke();
+    c.fillStyle = '#ff8a1c'; c.strokeStyle = '#b04e00'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(48, -86); c.quadraticCurveTo(76, -86, 74, -76); c.quadraticCurveTo(62, -68, 48, -74); c.closePath(); c.fill(); c.stroke();
+    if (hurt) {
+      c.strokeStyle = '#2a1606'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(28, -92); c.lineTo(40, -82); c.moveTo(40, -92); c.lineTo(28, -82); c.stroke();
+    } else {
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(35, -86, 8, 0, TAU); c.fill();
+      c.fillStyle = '#1b1b2e'; c.beginPath(); c.arc(37, -86, 4.5, 0, TAU); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(38.5, -88, 1.6, 0, TAU); c.fill();
+    }
+    c.fillStyle = 'rgba(255,120,120,.45)'; c.beginPath(); c.ellipse(24, -70, 7, 4, 0, 0, TAU); c.fill();
+    if (golden) { const s = (Math.sin(t * 8) + 1) / 2; c.fillStyle = `rgba(255,255,255,${.3 + .5 * s})`; c.beginPath(); c.ellipse(-12, -56, 10, 5, -.4, 0, TAU); c.fill(); }
+  }
+
+  /* ---------------- Round 2: pop-up targets ---------------- */
+  const CRATE_ROWS = [{ y: 410, s: .72, xs: [330, 640, 960, 1270] }, { y: 575, s: .86, xs: [200, 530, 870, 1200, 1430] }, { y: 745, s: 1, xs: [380, 800, 1220] }];
+  let crates = [];
+  function setupCrates() { crates = []; CRATE_ROWS.forEach((r, ri) => r.xs.forEach(x => crates.push({ x, top: r.y, s: r.s, row: ri, busy: false }))); }
+  class PopUp {
+    constructor(crate, cat, life) {
+      this.c = crate; crate.busy = true; this.cat = cat; this.life = life; this.t = 0; this.alive = true; this.z = crate.row * 10 + 1; this.down = 0;
+      this.R = 56 * crate.s;
+    }
+    prog() { const up = 0.22; if (this.down > 0) return Math.max(0, 1 - this.down * 4); if (this.t < up) return easeOut(this.t / up); if (this.t > this.life - up) return easeOut(Math.max(0, (this.life - this.t) / up)); return 1; }
+    cy() { const s = this.c.s; return lerp(this.c.top + this.R + 14, this.c.top - 92 * s, this.prog()); }
+    update(dt) {
+      this.t += dt; if (this.down > 0) this.down += dt;
+      if ((this.down === 0 && this.t > this.life) || this.down > 0.3) { this.alive = false; this.c.busy = false; }
+    }
+    draw(c) {
+      const s = this.c.s, x = this.c.x, y = this.cy();
+      c.save(); c.beginPath(); c.rect(x - 200, 0, 400, this.c.top + 2); c.clip();
+      c.fillStyle = '#6b4a22'; c.fillRect(x - 6 * s, y, 12 * s, 200 * s);
+      if (this.cat) drawCatCard(c, x, y, s); else drawBull(c, x, y, this.R);
+      c.restore();
+    }
+    hit(px, py) {
+      if (this.down > 0 || this.prog() < 0.35 || py > this.c.top) return null;
+      const x = this.c.x, y = this.cy(), s = this.c.s;
+      if (this.cat) {
+        if (Math.abs(px - x) > 62 * s || Math.abs(py - y) > 70 * s) return null;
+        this.down = 0.001; game.nibbles++; sfx.meow(); burst(px, py, 'splinter', '#d8b98a');
+        return { pts: -25, label: 'Not Nibbles!' };
+      }
+      const d = Math.hypot(px - x, py - y) / this.R; if (d > 1) return null;
+      this.down = 0.001; sfx.clunk(); burst(px, py, 'splinter', d < .25 ? '#ff4d4d' : '#ffffff');
+      if (d < .25) { game.bulls++; sfx.ding(1.2); burst(px, py, 'sparkle'); return { pts: 30, gold: true, label: 'BULLSEYE!' }; }
+      if (d < .6) { sfx.ding(); return { pts: 20 }; }
+      return { pts: 10 };
+    }
+  }
+  const easeOut = p => 1 - (1 - p) * (1 - p);
+  function drawBull(c, x, y, R) {
+    const cols = ['#d62828', '#fff', '#d62828', '#fff', '#d62828'];
+    [1, .8, .6, .4, .22].forEach((f, i) => { c.fillStyle = cols[i]; c.beginPath(); c.arc(x, y, R * f, 0, TAU); c.fill(); });
+    c.lineWidth = 4; c.strokeStyle = '#5e0b0b'; c.beginPath(); c.arc(x, y, R, 0, TAU); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.ellipse(x - R * .35, y - R * .45, R * .3, R * .14, -.5, 0, TAU); c.fill();
+  }
+  function drawCatCard(c, x, y, s) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    roundRect(c, -62, -70, 124, 140, 14); c.fillStyle = '#e6c590'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#8a6a40'; c.stroke();
+    // cat face
+    c.fillStyle = '#8c8f99'; c.strokeStyle = '#3d3f47'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(-40, -30); c.lineTo(-34, -62); c.lineTo(-12, -42); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(40, -30); c.lineTo(34, -62); c.lineTo(12, -42); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(0, -14, 44, 38, 0, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#f4a6b8'; c.beginPath(); c.moveTo(-28, -38); c.lineTo(-30, -54); c.lineTo(-18, -42); c.fill(); c.beginPath(); c.moveTo(28, -38); c.lineTo(30, -54); c.lineTo(18, -42); c.fill();
+    c.strokeStyle = '#5d6069'; c.lineWidth = 3; c.beginPath(); c.moveTo(-8, -50); c.lineTo(-6, -40); c.moveTo(0, -52); c.lineTo(0, -41); c.moveTo(8, -50); c.lineTo(6, -40); c.stroke();
+    c.fillStyle = '#9bb04a'; c.beginPath(); c.ellipse(-16, -18, 9, 10, 0, 0, TAU); c.ellipse(16, -18, 9, 10, 0, 0, TAU); c.fill();
+    c.fillStyle = '#1b1b1b'; c.beginPath(); c.ellipse(-16, -18, 3, 8, 0, 0, TAU); c.ellipse(16, -18, 3, 8, 0, 0, TAU); c.fill();
+    c.fillStyle = '#f48fb1'; c.beginPath(); c.moveTo(-5, -4); c.lineTo(5, -4); c.lineTo(0, 2); c.fill();
+    c.strokeStyle = '#3d3f47'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 2); c.quadraticCurveTo(-6, 9, -11, 5); c.moveTo(0, 2); c.quadraticCurveTo(6, 9, 11, 5); c.stroke();
+    c.strokeStyle = '#eee'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-14, 0); c.lineTo(-44, -6); c.moveTo(-14, 4); c.lineTo(-44, 6); c.moveTo(14, 0); c.lineTo(44, -6); c.moveTo(14, 4); c.lineTo(44, 6); c.stroke();
+    c.fillStyle = '#d62828'; c.font = "400 22px 'Lilita One', sans-serif"; c.textAlign = 'center'; c.fillText('NIBBLES', 0, 50);
+    c.restore();
+  }
+  function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function drawCrate(c, cr) {
+    const w = 190 * cr.s, h = 120 * cr.s, x = cr.x - w / 2, y = cr.top;
+    c.fillStyle = '#b07a3e'; c.fillRect(x, y, w, h);
+    c.fillStyle = '#c98f4c'; for (let i = 0; i < 3; i++) c.fillRect(x, y + i * h / 3 + 2, w, h / 3 - 6);
+    c.strokeStyle = '#6b4219'; c.lineWidth = 6 * cr.s; c.strokeRect(x, y, w, h);
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y + h); c.moveTo(x + w, y); c.lineTo(x, y + h); c.stroke();
+    c.fillStyle = '#ffd88a'; c.fillRect(x, y, w, 5 * cr.s);
+  }
+
+  /* ---------------- Round 3: flying ducks ---------------- */
+  class SkyDuck {
+    constructor(golden, speedMul) {
+      this.golden = golden; this.x = rand(260, VW - 260); this.y = 790; this.alive = true; this.z = 5;
+      const sp = rand(230, 320) * speedMul * (golden ? 1.4 : 1), ang = rand(-Math.PI * .78, -Math.PI * .22);
+      this.vx = Math.cos(ang) * sp; this.vy = Math.sin(ang) * sp; this.t = 0; this.life = rand(4, 5.5); this.turn = rand(.8, 1.6);
+      this.state = 'fly'; this.st = 0; this.s = rand(.8, .95); this.spin = 0; this.ph = rand(0, TAU); sfx.quack();
+    }
+    update(dt) {
+      this.t += dt; this.st += dt;
+      if (this.state === 'fly') {
+        this.turn -= dt;
+        if (this.turn <= 0 && this.t < this.life) { const sp = Math.hypot(this.vx, this.vy), a = rand(-Math.PI * .85, -Math.PI * .15); this.vx = Math.cos(a) * sp * (Math.random() < .5 ? -1 : 1); this.vy = Math.sin(a) * sp * rand(.4, 1); this.turn = rand(.7, 1.4); }
+        if (this.t > this.life) { this.vy = -420; this.vx *= .5; }
+        this.x += this.vx * dt; this.y += this.vy * dt;
+        if (this.t < this.life) {
+          if (this.x < 120 && this.vx < 0) this.vx *= -1; if (this.x > VW - 120 && this.vx > 0) this.vx *= -1;
+          if (this.y < 130 && this.vy < 0) this.vy *= -1; if (this.y > 640 && this.vy > 0 && this.t > 1) this.vy *= -1;
+        }
+        if (this.y < -120) { this.alive = false; addFloat(clamp(this.x, 120, VW - 120), 70, 'flew away!', '#c9d6ff', 28); }
+      } else if (this.state === 'hit') { if (this.st > .25) { this.state = 'fall'; this.st = 0; } }
+      else { this.vy += 1400 * dt; this.y += this.vy * dt; this.spin += dt * 10; if (this.y > VH + 100) this.alive = false; }
+    }
+    draw(c, t) {
+      c.save(); c.translate(this.x, this.y); c.scale(this.s * (this.vx >= 0 ? 1 : -1), this.s);
+      if (this.state === 'fall') c.rotate(this.spin);
+      drawSkyDuck(c, this.golden, this.state === 'fly' ? t * 16 + this.ph : 0, this.state !== 'fly');
+      c.restore();
+    }
+    hit(px, py) {
+      if (this.state !== 'fly' || this.y > 690) return null;
+      const lx = (px - this.x) / this.s * (this.vx >= 0 ? 1 : -1), ly = (py - this.y) / this.s;
+      const inBody = (lx / 54) ** 2 + (ly / 34) ** 2 <= 1, inHead = (lx - 42) ** 2 + (ly + 22) ** 2 <= 26 * 26;
+      if (!inBody && !inHead) return null;
+      this.state = 'hit'; this.st = 0; this.vy = -100; game.ducks++;
+      burst(px, py, 'feather', this.golden ? '#ffe27a' : '#e9dcc2');
+      if (this.golden) { sfx.gold(); burst(px, py, 'sparkle'); } else sfx.quack();
+      const quick = this.t < 1.6;
+      return { pts: this.golden ? 75 : quick ? 25 : 20, gold: this.golden, label: this.golden ? 'GOLDEN!' : quick ? 'QUICK!' : '' };
+    }
+  }
+  function drawSkyDuck(c, golden, flap, hurt) {
+    const body = golden ? '#ffc21a' : '#a8743f', belly = golden ? '#ffe68a' : '#d9c3a0', head = golden ? '#ffb000' : '#1f8a4c', line = golden ? '#8a5200' : '#4a2c12';
+    const w = Math.sin(flap);
+    c.lineJoin = 'round'; c.lineWidth = 3.5; c.strokeStyle = line;
+    // back wing
+    c.fillStyle = golden ? '#e39b00' : '#7a5230';
+    c.beginPath(); c.moveTo(-6, -10); c.quadraticCurveTo(-30, -10 - 60 * w, -60, -14 - 50 * w); c.quadraticCurveTo(-26, 0, -6, 4); c.fill(); c.stroke();
+    // tail
+    c.fillStyle = body; c.beginPath(); c.moveTo(-46, -6); c.lineTo(-74, -18); c.lineTo(-70, 6); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(0, 0, 54, 32, 0, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = belly; c.beginPath(); c.ellipse(6, 12, 40, 16, 0, 0, Math.PI); c.fill();
+    c.fillStyle = head; c.beginPath(); c.arc(42, -22, 24, 0, TAU); c.fill(); c.stroke();
+    if (!golden) { c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.arc(42, -22, 24, Math.PI * .55, Math.PI * .95); c.stroke(); c.strokeStyle = line; c.lineWidth = 3.5; }
+    c.fillStyle = '#ffb21c'; c.strokeStyle = '#a05a00'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(60, -28); c.quadraticCurveTo(88, -26, 86, -16); c.quadraticCurveTo(72, -10, 60, -16); c.closePath(); c.fill(); c.stroke();
+    if (hurt) { c.strokeStyle = '#fff'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(42, -34); c.lineTo(54, -24); c.moveTo(54, -34); c.lineTo(42, -24); c.stroke(); }
+    else { c.fillStyle = '#fff'; c.beginPath(); c.arc(48, -28, 7, 0, TAU); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(50, -28, 4, 0, TAU); c.fill(); }
+    // front wing
+    c.fillStyle = golden ? '#ffd23f' : '#8e6034'; c.strokeStyle = line; c.lineWidth = 3.5;
+    c.beginPath(); c.moveTo(-10, -8); c.quadraticCurveTo(-4, -14 - 70 * w, -36, -20 - 64 * w); c.quadraticCurveTo(-30, -6, -18, 6); c.closePath(); c.fill(); c.stroke();
+  }
+
+  /* ---------------- backgrounds ---------------- */
+  const stars = Array.from({ length: 70 }, () => ({ x: Math.random() * VW, y: Math.random() * 560, r: rand(.8, 2.2), p: rand(0, TAU) }));
+  const wallStars = []; for (let y = 140; y < 820; y += 95) for (let x = 120; x < 1500; x += 140) wallStars.push({ x: x + ((y / 95) % 2) * 70, y });
+  function star5(c, x, y, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill(); }
+
+  function drawBackdrop(c, t) {
+    const R = game.state === 'title' || game.state === 'results' ? 0 : game.round;
+    if (R === 0) {
+      const g = c.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#24337a'); g.addColorStop(1, '#0f1640'); c.fillStyle = g; c.fillRect(0, 0, VW, VH);
+      c.fillStyle = 'rgba(255,214,102,.13)'; wallStars.forEach(s => star5(c, s.x, s.y, 16));
+    } else if (R === 1) {
+      const g = c.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#6a3b1c'); g.addColorStop(1, '#3a1d0b'); c.fillStyle = g; c.fillRect(0, 0, VW, VH);
+      for (let x = 0; x < VW; x += 80) { c.fillStyle = (x / 80) % 2 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.04)'; c.fillRect(x, 0, 80, VH); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x, 0, 3, VH); }
+      const lg = c.createRadialGradient(800, 120, 20, 800, 200, 700); lg.addColorStop(0, 'rgba(255,220,140,.35)'); lg.addColorStop(1, 'rgba(255,220,140,0)'); c.fillStyle = lg; c.fillRect(0, 0, VW, VH);
+      c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 470, VW, 8); c.fillRect(0, 650, VW, 8);
+    } else {
+      const g = c.createLinearGradient(0, 0, 0, 760); g.addColorStop(0, '#0b1438'); g.addColorStop(.55, '#33408a'); g.addColorStop(1, '#f0875f'); c.fillStyle = g; c.fillRect(0, 0, VW, VH);
+      stars.forEach(s => { c.fillStyle = `rgba(255,255,255,${.35 + .4 * Math.sin(t * 2 + s.p)})`; c.beginPath(); c.arc(s.x, s.y * .8, s.r, 0, TAU); c.fill(); });
+      c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(1260, 190, 54, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,243,196,.15)'; c.beginPath(); c.arc(1260, 190, 90, 0, TAU); c.fill();
+      // ferris wheel silhouette
+      c.save(); c.translate(330, 560); c.strokeStyle = '#2a1d4a'; c.fillStyle = '#2a1d4a'; c.lineWidth = 6;
+      c.beginPath(); c.arc(0, 0, 170, 0, TAU); c.stroke();
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * .15; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * 170, Math.sin(a) * 170); c.stroke(); c.fillRect(Math.cos(a) * 170 - 14, Math.sin(a) * 170, 28, 22); }
+      c.beginPath(); c.moveTo(-90, 260); c.lineTo(0, 0); c.lineTo(90, 260); c.stroke(); c.restore();
+      c.fillStyle = '#231a40'; c.beginPath(); c.moveTo(0, 760); for (let x = 0; x <= VW; x += 40) c.lineTo(x, 700 - Math.sin(x * .004) * 50 - Math.sin(x * .013) * 18); c.lineTo(VW, 760); c.fill();
+    }
+  }
+  function drawWater(c, row, t) {
+    const R = ROWS[row], y = R.y, h = 70;
+    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#3fb4e8'); g.addColorStop(1, '#1d6fb3');
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, y + h);
+    const ph = t * 2.2 * R.dir + row;
+    for (let x = 0; x <= VW; x += 10) c.lineTo(x, y + Math.sin(x * .03 + ph * 2) * 7 + Math.sin(x * .011 - ph) * 4);
+    c.lineTo(VW, y + h); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 4; c.beginPath();
+    for (let x = 0; x <= VW; x += 10) { const yy = y + Math.sin(x * .03 + ph * 2) * 7 + Math.sin(x * .011 - ph) * 4; x ? c.lineTo(x, yy) : c.moveTo(x, yy); }
+    c.stroke();
+    c.fillStyle = '#7a4b22'; c.fillRect(0, y + h, VW, 20); c.fillStyle = '#9c6531'; c.fillRect(0, y + h, VW, 6);
+  }
+  function drawReeds(c, t) {
+    for (let i = 0; i < 46; i++) {
+      const x = i * 36 + (i % 3) * 9, h = 90 + (i * 37 % 60), sw = Math.sin(t * 1.6 + i) * 6;
+      c.strokeStyle = i % 2 ? '#2c6b2f' : '#3d8a3a'; c.lineWidth = 9; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x, 830); c.quadraticCurveTo(x + sw * .5, 830 - h / 2, x + sw, 830 - h); c.stroke();
+      if (i % 4 === 0) { c.fillStyle = '#6b3d1a'; c.beginPath(); c.ellipse(x + sw, 830 - h - 10, 7, 20, 0, 0, TAU); c.fill(); }
+    }
+    c.fillStyle = '#2a5a2a'; c.fillRect(0, 780, VW, 60);
+  }
+  function drawFrame(c, t) {
+    // curtains
+    [[0, 1], [VW, -1]].forEach(([x0, d]) => {
+      const g = c.createLinearGradient(x0, 0, x0 + d * 90, 0); g.addColorStop(0, '#5e0b0b'); g.addColorStop(1, '#b51e1e');
+      c.fillStyle = g; c.beginPath(); c.moveTo(x0, 0); c.lineTo(x0 + d * 92, 0); c.quadraticCurveTo(x0 + d * 60, 450, x0 + d * 80, 820); c.lineTo(x0, 820); c.fill();
+      c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 4; for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(x0 + d * k * 22, 0); c.quadraticCurveTo(x0 + d * k * 16, 450, x0 + d * k * 20, 820); c.stroke(); }
+    });
+    // awning
+    const sw = 100;
+    for (let i = 0; i < VW / sw; i++) {
+      c.fillStyle = i % 2 ? '#fff4dc' : '#d62828';
+      c.beginPath(); c.moveTo(i * sw, 0); c.lineTo(i * sw + sw, 0); c.lineTo(i * sw + sw, 62); c.arc(i * sw + sw / 2, 62, sw / 2, 0, Math.PI); c.closePath(); c.fill();
+    }
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, 0, VW, 14);
+    // bulbs
+    for (let i = 0; i < 32; i++) {
+      const x = 25 + i * 50, on = Math.floor(t * 3 + i) % 3 !== 0;
+      c.fillStyle = on ? '#ffe9a0' : '#a07a30';
+      if (on) { c.shadowColor = '#ffcf4d'; c.shadowBlur = 14; }
+      c.beginPath(); c.arc(x, 122 + Math.sin(i * 1.3) * 3, 7, 0, TAU); c.fill(); c.shadowBlur = 0;
+    }
+  }
+  function drawCounter(c) {
+    const y = 815;
+    c.fillStyle = '#5b3716'; c.fillRect(0, y, VW, VH - y);
+    const g = c.createLinearGradient(0, y, 0, y + 24); g.addColorStop(0, '#d39a5a'); g.addColorStop(1, '#8a5a2b'); c.fillStyle = g; c.fillRect(0, y, VW, 24);
+    c.fillStyle = 'rgba(0,0,0,.2)'; for (let x = 0; x < VW; x += 200) c.fillRect(x, y + 24, 4, VH);
+  }
+  function drawHud(c, t) {
+    c.save();
+    c.textBaseline = 'middle'; c.lineJoin = 'round';
+    // score
+    c.font = "800 20px Nunito, sans-serif"; c.fillStyle = '#ffd9a8'; c.textAlign = 'left'; c.fillText(player.toUpperCase(), 120, 834);
+    c.font = "400 52px 'Lilita One', sans-serif"; c.lineWidth = 8; c.strokeStyle = '#2a1606'; c.strokeText(game.score, 120, 870); c.fillStyle = '#fff4dc'; c.fillText(game.score, 120, 870);
+    const mult = Math.min(4, 1 + Math.floor(game.streak / 5));
+    if (mult > 1) { const w = c.measureText(game.score).width; c.font = "400 30px 'Lilita One'"; c.fillStyle = '#ffc53d'; c.fillText('×' + mult, 132 + w, 870); }
+    // shells
+    const fillN = game.reloading > 0 ? Math.floor((1 - game.reloading / .55) * MAX_AMMO) : game.ammo;
+    for (let i = 0; i < MAX_AMMO; i++) {
+      const x = 800 - (MAX_AMMO - 1) * 19 + i * 38, y = 838, live = i < fillN;
+      c.globalAlpha = live ? 1 : .25;
+      const g = c.createLinearGradient(x - 10, 0, x + 10, 0); g.addColorStop(0, '#a87420'); g.addColorStop(.5, '#ffe08a'); g.addColorStop(1, '#a87420');
+      c.fillStyle = g; roundRect(c, x - 10, y + 16, 20, 34, 3); c.fill();
+      c.fillStyle = '#d62828'; roundRect(c, x - 10, y - 4, 20, 26, 7); c.fill();
+      c.globalAlpha = 1;
+    }
+    // timer
+    const left = Math.max(0, ROUND_LEN - game.time), cx = 1470, cy = 858;
+    c.font = "800 18px Nunito"; c.fillStyle = '#ffd9a8'; c.textAlign = 'right'; c.fillText('ROUND ' + (game.round + 1) + '/3', 1420, 858);
+    c.fillStyle = '#2a1606'; c.beginPath(); c.arc(cx, cy, 34, 0, TAU); c.fill();
+    c.strokeStyle = left < 6 ? '#ff4d4d' : '#ffc53d'; c.lineWidth = 7; c.beginPath(); c.arc(cx, cy, 30, -Math.PI / 2, -Math.PI / 2 + TAU * left / ROUND_LEN); c.stroke();
+    c.font = "400 30px 'Lilita One'"; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(Math.ceil(left), cx, cy + 2);
+    // reload prompt
+    if (game.state === 'play' && game.ammo === 0 && game.reloading <= 0) {
+      const a = .6 + .4 * Math.sin(t * 10);
+      c.globalAlpha = a; c.font = "400 64px 'Lilita One'"; c.lineWidth = 10; c.strokeStyle = '#5e0b0b'; c.strokeText('RELOAD!', 800, 760); c.fillStyle = '#ffc53d'; c.fillText('RELOAD!', 800, 760);
+      c.font = "900 22px Nunito"; c.fillStyle = '#fff'; c.lineWidth = 6; c.strokeStyle = '#000';
+      const hint = usingPhone() ? 'point off the screen & fire, or tap Reload' : 'right-click or Space';
+      c.strokeText(hint, 800, 805); c.fillText(hint, 800, 805); c.globalAlpha = 1;
+    }
+    c.restore();
+  }
+  function drawParts(c, dt) {
+    for (const p of game.parts) {
+      p.t += dt; const k = p.t / p.life;
+      if (p.k !== 'star') { p.x += p.vx * dt; p.y += p.vy * dt; }
+      if (p.k === 'feather') { p.vy += 300 * dt; p.vx *= .97; p.a += p.va * dt; c.save(); c.globalAlpha = 1 - k; c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = p.col; c.beginPath(); c.ellipse(0, 0, 10, 4, 0, 0, TAU); c.fill(); c.restore(); }
+      else if (p.k === 'drop') { p.vy += 900 * dt; c.globalAlpha = 1 - k; c.fillStyle = '#bfe9ff'; c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill(); c.globalAlpha = 1; }
+      else if (p.k === 'splinter') { p.vy += 900 * dt; p.a += p.va * dt; c.save(); c.globalAlpha = 1 - k; c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = p.col; c.fillRect(-7, -2, 14, 4); c.restore(); }
+      else if (p.k === 'puff') { c.globalAlpha = .5 * (1 - k); c.fillStyle = '#f4ead2'; c.beginPath(); c.arc(p.x, p.y, p.r * (1 + k * 1.5), 0, TAU); c.fill(); c.globalAlpha = 1; }
+      else if (p.k === 'spark') { p.vx *= .94; p.vy *= .94; c.globalAlpha = 1 - k; c.fillStyle = '#ffe680'; star5(c, p.x, p.y, 9); c.globalAlpha = 1; }
+      else if (p.k === 'star') { c.fillStyle = '#fff6c8'; star5(c, p.x, p.y, 26 * (1 - k * .5)); }
+    }
+    game.parts = game.parts.filter(p => p.t < p.life);
+  }
+  function drawFloats(c, dt) {
+    c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    for (const f of game.floats) {
+      f.t += dt; const k = f.t / 1.1;
+      c.globalAlpha = Math.min(1, 2 * (1 - k)); const sc = f.t < .12 ? f.t / .12 * 1.2 : 1;
+      c.font = `400 ${Math.round(f.size * sc)}px 'Lilita One', sans-serif`;
+      c.lineWidth = 8; c.strokeStyle = 'rgba(30,10,0,.9)'; c.strokeText(f.text, f.x, f.y - k * 60); c.fillStyle = f.col; c.fillText(f.text, f.x, f.y - k * 60);
+    }
+    c.restore(); game.floats = game.floats.filter(f => f.t < 1.1);
+  }
+
+  /* ---------------- spawning ---------------- */
+  function spawnTick(dt) {
+    const p = game.time / ROUND_LEN, S = game.spawn;
+    if (game.round === 0) {
+      const mul = 1 + p * .6;
+      ROWS.forEach((r, i) => {
+        S[i] = (S[i] ?? rand(0, 1)) - dt;
+        if (S[i] <= 0) { game.things.push(new RailDuck(i, Math.random() < .08, mul)); S[i] = rand(1.1, 2.2) / mul; }
+      });
+    } else if (game.round === 1) {
+      S.t = (S.t ?? .3) - dt;
+      const active = game.things.filter(t => t.alive).length;
+      if (S.t <= 0 && active < 2 + Math.floor(p * 3)) {
+        const free = crates.filter(c => !c.busy);
+        if (free.length) { const cr = free[Math.floor(Math.random() * free.length)]; game.things.push(new PopUp(cr, Math.random() < .18, lerp(2.0, 1.15, p))); }
+        S.t = lerp(.75, .4, p);
+      }
+    } else {
+      S.t = (S.t ?? .2) - dt;
+      const active = game.things.filter(t => t.alive && t.state === 'fly').length;
+      if (S.t <= 0 && active < 2 + Math.floor(p * 2.5)) { game.things.push(new SkyDuck(Math.random() < .1, 1 + p * .5)); S.t = rand(.6, 1.2) * lerp(1, .6, p); }
+    }
+  }
+
+  /* ---------------- main loop ---------------- */
+  let last = performance.now(), perfT = 0, lastTick = 0;
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; perfT += dt;
+    const t = perfT;
+    // aim
+    aim.x = aim.rawX; aim.y = aim.rawY;
+    const xh = $('xhair'), off = aim.x < 0 || aim.x > VW || aim.y < 0 || aim.y > VH;
+    xh.style.transform = `translate(${clamp(aim.x, 8, VW - 8)}px,${clamp(aim.y, 8, VH - 8)}px)`;
+    xh.classList.toggle('off', off && game.state === 'play');
+    xh.style.display = (game.state === 'title' || game.state === 'results') && !usingPhone() ? 'none' : '';
+    stage.style.cursor = (game.state === 'title' || game.state === 'results') && !usingPhone() ? 'default' : 'none';
+    updateHover();
+
+    // update
+    if (!game.paused) {
+      game.stateT += dt;
+      if (game.state === 'intro' && game.stateT > 2.8) { $('banner').classList.remove('show'); game.state = 'play'; game.stateT = 0; addFloat(VW / 2, 420, 'GO!', '#ffc53d', 110); }
+      if (game.state === 'play') {
+        game.time += dt; spawnTick(dt);
+        const left = ROUND_LEN - game.time;
+        if (left < 5.5 && Math.ceil(left) !== lastTick) { lastTick = Math.ceil(left); sfx.tick(); }
+        if (game.reloading > 0) { game.reloading -= dt; if (game.reloading <= 0) { game.reloading = 0; game.ammo = MAX_AMMO; sendState(); } }
+        if (game.time >= ROUND_LEN) { game.state = 'roundEnd'; game.stateT = 0; addFloat(VW / 2, 420, 'TIME!', '#fff', 110); sfx.ding(.8); }
+      } else if (game.state === 'roundEnd' && game.stateT > 1.8) {
+        if (game.round < 2) startRound(game.round + 1); else endGame();
+      }
+      if (game.state === 'play' || game.state === 'roundEnd') game.things.forEach(o => o.update(dt));
+      game.things = game.things.filter(o => o.alive);
+    }
+
+    // draw
+    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+    ctx.save();
+    if (game.shake > 0) { ctx.translate(rand(-1, 1) * game.shake, rand(-1, 1) * game.shake); game.shake = Math.max(0, game.shake - dt * 40); }
+    drawBackdrop(ctx, t);
+    const inGame = game.state !== 'title' && game.state !== 'results';
+    if (inGame && game.round === 0) {
+      for (let r = 0; r < 3; r++) { game.things.filter(o => o.row === r).forEach(o => o.draw(ctx, t)); drawWater(ctx, r, t); }
+    } else if (inGame && game.round === 1) {
+      for (let r = 0; r < 3; r++) { game.things.filter(o => o.c.row === r).forEach(o => o.draw(ctx, t)); crates.filter(c => c.row === r).forEach(c => drawCrate(ctx, c)); }
+    } else if (inGame && game.round === 2) {
+      game.things.forEach(o => o.draw(ctx, t)); drawReeds(ctx, t);
+    } else {
+      // title backdrop: parade of ducks
+      for (let r = 0; r < 3; r++) {
+        const R = ROWS[r];
+        for (let i = 0; i < 6; i++) {
+          const x = ((i * 330 + t * R.sp * .5 * R.dir) % 1980 + 1980) % 1980 - 190;
+          ctx.save(); ctx.translate(x, R.y + 6 + Math.sin(t * 5 + i) * 3); ctx.scale(R.s * R.dir, R.s); drawRailDuck(ctx, i === 2 && r === 1, t, false); ctx.restore();
+        }
+        drawWater(ctx, r, t);
+      }
+    }
+    drawParts(ctx, dt);
+    drawFrame(ctx, t);
+    drawCounter(ctx);
+    if (inGame) drawHud(ctx, t);
+    drawFloats(ctx, dt);
+    ctx.restore();
+    requestAnimationFrame(frame);
+  }
+
+  // expose a tiny hook for automated testing
+  window.__qs = { game, aim, fire, phone, onOrient, calibrate, startRound, newGame };
+
+  showTitle();
+  startHost(false);
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
