@@ -114,10 +114,13 @@ body.pad #stage{display:none}
 .sh.spent{opacity:.2}
 .prow{display:flex;gap:12px}
 .pbtn{flex:1;border:0;border-radius:18px;font:400 24px 'Lilita One';padding:18px 6px;color:#fff;background:#3a4aa8;box-shadow:0 5px 0 #222b6b}
-.pbtn.rl{background:#b0661a;box-shadow:0 5px 0 #6b3b0b}
+.pbtn.rl{background:#b0661a;box-shadow:0 7px 0 #6b3b0b;flex:0 0 36%;border-radius:28px;font-size:34px;line-height:1.05}
+.pbtn.rl.down{transform:translateY(5px);box-shadow:0 2px 0 #6b3b0b;filter:brightness(1.2)}
+.pmain{flex:1;display:flex;gap:12px;min-height:0}
+.pbtn#pCal{padding:12px 6px;font-size:20px}
 .pbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #222b6b}
-#trigger{flex:1;border-radius:28px;background:radial-gradient(circle at 50% 40%,#ff5a4a,#d62828 60%,#8f1414);box-shadow:0 10px 0 #5e0b0b,inset 0 0 0 6px rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;flex-direction:column;font:400 64px 'Lilita One';letter-spacing:3px;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.3)}
-#trigger small{font:800 15px Nunito;letter-spacing:0;opacity:.8;margin-top:6px}
+#trigger{flex:1;min-width:0;text-align:center;padding:0 8px;border-radius:28px;background:radial-gradient(circle at 50% 40%,#ff5a4a,#d62828 60%,#8f1414);box-shadow:0 10px 0 #5e0b0b,inset 0 0 0 6px rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;flex-direction:column;font:400 64px 'Lilita One';letter-spacing:3px;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.3)}
+#trigger small{font:800 13px Nunito;letter-spacing:0;opacity:.8;margin-top:6px}
 #trigger.down{transform:translateY(6px) scale(.985);box-shadow:0 4px 0 #5e0b0b;filter:brightness(1.2)}
 #pMsg{text-align:center;font:800 15px Nunito;color:#c9b8ff;min-height:20px}
 #pGate{position:fixed;inset:0;background:rgba(10,6,30,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;z-index:5}
@@ -215,8 +218,11 @@ body.pad #stage{display:none}
 <div id="pad">
   <div class="ptop"><div class="plogo">QUACK SHOT</div><div id="pStatus">Connecting…</div></div>
   <div id="pAmmo"></div>
-  <div class="prow"><button class="pbtn" id="pCal">Re-centre</button><button class="pbtn rl" id="pReload">Reload</button></div>
-  <div id="trigger">FIRE<small>Point off the screen &amp; fire to reload</small></div>
+  <div class="prow"><button class="pbtn" id="pCal">Re-centre aim</button></div>
+  <div class="pmain">
+    <button class="pbtn rl" id="pReload">RE<br>LOAD</button>
+    <div id="trigger">FIRE<small>or point off the screen &amp; fire to reload</small></div>
+  </div>
   <div id="pMsg"></div>
   <div id="pGate">
     <h1>QUACK SHOT</h1>
@@ -339,7 +345,10 @@ function initPad() {
   trig.addEventListener('touchcancel', up, { passive: false });
   trig.addEventListener('mousedown', fire); trig.addEventListener('mouseup', up);
   const tap = (el, fn) => { el.addEventListener('touchstart', e => { e.preventDefault(); fn(); }, { passive: false }); el.addEventListener('click', fn); };
-  tap($('pReload'), () => send({ t: 'r' }));
+  const rl = $('pReload');
+  rl.addEventListener('touchstart', e => { e.preventDefault(); rl.classList.add('down'); send({ t: 'r' }); if (navigator.vibrate) navigator.vibrate(20); }, { passive: false });
+  ['touchend', 'touchcancel'].forEach(ev => rl.addEventListener(ev, e => { e.preventDefault(); rl.classList.remove('down'); }, { passive: false }));
+  rl.addEventListener('click', () => send({ t: 'r' }));
   tap($('pCal'), () => send({ t: 'c' }));
   document.addEventListener('visibilitychange', async () => {
     if (!document.hidden && started) { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {} if (!conn || !conn.open) connect(); }
