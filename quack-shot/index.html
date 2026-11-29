@@ -47,6 +47,7 @@ button{font-family:inherit}
 .chip.sel{background:var(--gold);border-color:#b0661a}
 .chip.aimhover,.chip:hover{border-color:var(--red)}
 .chip.add{border-style:dashed;color:#8a6a40}
+.lvlnote{margin-top:6px;font:700 15px Nunito;color:#8a6a40}
 .lb{margin-top:16px;font:800 19px Nunito;color:#6b4a22}
 .lb ol{margin:6px 0 0;padding-left:26px}
 .lb li{padding:2px 0}
@@ -143,6 +144,12 @@ body.pad #stage{display:none}
       <div class="card tcard">
         <h3>Who's playing?</h3>
         <div class="chips" id="players"></div>
+        <div class="speed" style="margin-top:16px">Level:
+          <button class="chip" data-level="junior">Junior</button>
+          <button class="chip" data-level="normal">Normal</button>
+          <button class="chip" data-level="pro">Pro</button>
+        </div>
+        <div class="lvlnote" id="lvlNote"></div>
         <div class="lb" id="titleLb"></div>
       </div>
       <div class="card tcard">
@@ -663,7 +670,7 @@ function initGame() {
     const add = document.createElement('button'); add.className = 'chip add'; add.textContent = '+ New';
     add.onclick = () => { $('nameDlg').classList.add('show'); $('nameIn').value = ''; setTimeout(() => $('nameIn').focus(), 50); };
     box.appendChild(add);
-    renderLb($('titleLb'));
+    renderLb($('titleLb')); renderLevel();
   }
   $('nameOk').onclick = () => {
     const n = $('nameIn').value.trim().slice(0, 12);
@@ -675,9 +682,14 @@ function initGame() {
   function renderLb(el, hiIndex) {
     const s = getScores().slice(0, 5);
     if (!s.length) { el.innerHTML = 'No high scores yet. Be the first!'; return; }
-    el.innerHTML = '🏆 Top scores<ol>' + s.map((r, i) => `<li${i === hiIndex ? ' class="me"' : ''}><b>${r.score}</b> ${escapeHtml(r.name)}</li>`).join('') + '</ol>';
+    el.innerHTML = '🏆 Top scores<ol>' + s.map((r, i) => `<li${i === hiIndex ? ' class="me"' : ''}><b>${r.score}</b> ${escapeHtml(r.name)}${r.lv && r.lv !== 'normal' ? ' <small>(' + r.lv + ')</small>' : ''}</li>`).join('') + '</ol>';
   }
   const escapeHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const LEVEL_NOTES = { junior: 'Fewer targets, more time. Gets harder only as you hit them.', normal: 'Steady build-up that follows how well you\'re shooting.', pro: 'Fast and busy from the start.' };
+  const defaultLevel = n => (n === 'Max' || n === 'Izzy') ? 'junior' : 'normal';
+  const getLevel = () => store.get('quackshot.level.' + player, defaultLevel(player));
+  function renderLevel() { const L = getLevel(); document.querySelectorAll('[data-level]').forEach(b => b.classList.toggle('sel', b.dataset.level === L)); $('lvlNote').textContent = LEVEL_NOTES[L]; }
+  document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { store.set('quackshot.level.' + player, b.dataset.level); renderLevel(); });
   function renderSpeed() { document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('sel', +b.dataset.speed === speedIx)); }
   document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => { speedIx = +b.dataset.speed; store.set('quackshot.speed', speedIx); renderSpeed(); });
 
@@ -692,7 +704,7 @@ function initGame() {
     state: 'title', paused: false, round: 0, time: 0, stateT: 0,
     score: 0, ammo: MAX_AMMO, reloading: 0, streak: 0, bestStreak: 0,
     shots: 0, hits: 0, ducks: 0, bulls: 0, nibbles: 0,
-    things: [], parts: [], floats: [], shake: 0, flash: 0, spawn: {}
+    things: [], parts: [], floats: [], shake: 0, flash: 0, spawn: {}, heat: 0.1
   };
   const reloadHint = () => usingPhone() ? 'Out of shells? Point off the screen and fire to reload.' : 'Out of shells? Right-click or press Space to reload.';
 
@@ -703,14 +715,15 @@ function initGame() {
   }
   function newGame() {
     audio();
-    Object.assign(game, { round: 0, score: 0, ammo: MAX_AMMO, reloading: 0, streak: 0, bestStreak: 0, shots: 0, hits: 0, ducks: 0, bulls: 0, nibbles: 0, paused: false });
+    Object.assign(game, { round: 0, score: 0, ammo: MAX_AMMO, reloading: 0, streak: 0, bestStreak: 0, shots: 0, hits: 0, ducks: 0, bulls: 0, nibbles: 0, paused: false, heat: 0.1 });
     $('title').classList.remove('show'); $('results').classList.remove('show');
     sendState(); startRound(0);
   }
   function startRound(i) {
     game.round = i; game.time = 0; game.things = []; game.parts = []; game.floats = []; game.spawn = {};
+    if (i > 0) game.heat = game.heat * 0.6;
     game.state = 'intro'; game.stateT = 0; game.ammo = MAX_AMMO; game.reloading = 0; sendState();
-    if (i === 0) ROWS.forEach((r, ri) => { for (let k = 0; k < 3; k++) { const d = new RailDuck(ri, false, 1); d.x = r.dir > 0 ? 220 + k * 480 + ri * 90 : VW - 220 - k * 480 - ri * 90; game.things.push(d); } });
+    if (i === 0) ROWS.forEach((r, ri) => { for (let k = 0; k < 3; k++) { const d = new RailDuck(ri, false, 1); d.x = r.dir > 0 ? 220 + k * 480 + ri * 90 : VW - 220 - k * 480 - ri * 90; d.v = ROWS[ri].sp * PROFILES[getLevel()].rail[0]; game.things.push(d); } });
     $('bRn').textContent = 'ROUND ' + (i + 1) + ' OF 3';
     $('bTitle').textContent = ROUNDS[i].name;
     $('bTip').textContent = i === 0 ? ROUNDS[i].tip + ' ' + reloadHint() : ROUNDS[i].tip;
@@ -722,7 +735,7 @@ function initGame() {
     game.state = 'results'; sfx.end();
     const scores = getScores();
     const best = scores.filter(s => s.name === player).reduce((m, s) => Math.max(m, s.score), 0);
-    const rec = { name: player, score: game.score, d: Date.now() };
+    const rec = { name: player, score: game.score, d: Date.now(), lv: getLevel() };
     scores.push(rec); scores.sort((a, b) => b.score - a.score); store.set('quackshot.scores', scores.slice(0, 30));
     const ix = scores.indexOf(rec);
     const acc = game.shots ? Math.round(game.hits / game.shots * 100) : 0;
@@ -756,11 +769,11 @@ function initGame() {
       const r = t.hit(x, y);
       if (r) { scoreHit(r, x, y); return; }
     }
-    game.streak = 0;
+    game.streak = 0; cool(.07);
   }
   function scoreHit(r, x, y) {
     if (r.pts > 0) {
-      game.hits++; game.streak++; game.bestStreak = Math.max(game.bestStreak, game.streak);
+      game.hits++; game.streak++; game.heat = Math.min(1, game.heat + .05); game.bestStreak = Math.max(game.bestStreak, game.streak);
       const mult = Math.min(4, 1 + Math.floor(game.streak / 5));
       const pts = r.pts * mult;
       game.score += pts;
@@ -796,7 +809,7 @@ function initGame() {
     update(dt) {
       this.x += this.dir * this.v * dt;
       if (this.down > 0) { this.down += dt * 3.2; if (this.down > 1.6) this.alive = false; }
-      if (this.x < -140 || this.x > VW + 140) this.alive = false;
+      if (this.x < -140 || this.x > VW + 140) { this.alive = false; if (this.down === 0) cool(.02); }
     }
     bobY(t) { return this.down > 0 ? 0 : Math.sin(t * 5 + this.ph) * 3; }
     draw(c, t) {
@@ -855,7 +868,7 @@ function initGame() {
     cy() { const s = this.c.s; return lerp(this.c.top + this.R + 14, this.c.top - 92 * s, this.prog()); }
     update(dt) {
       this.t += dt; if (this.down > 0) this.down += dt;
-      if ((this.down === 0 && this.t > this.life) || this.down > 0.3) { this.alive = false; this.c.busy = false; }
+      if ((this.down === 0 && this.t > this.life) || this.down > 0.3) { this.alive = false; this.c.busy = false; if (this.down === 0 && !this.cat) cool(.08); }
     }
     draw(c) {
       const s = this.c.s, x = this.c.x, y = this.cy();
@@ -869,7 +882,7 @@ function initGame() {
       const x = this.c.x, y = this.cy(), s = this.c.s;
       if (this.cat) {
         if (Math.abs(px - x) > 62 * s || Math.abs(py - y) > 70 * s) return null;
-        this.down = 0.001; game.nibbles++; sfx.meow(); burst(px, py, 'splinter', '#d8b98a');
+        this.down = 0.001; game.nibbles++; cool(.05); sfx.meow(); burst(px, py, 'splinter', '#d8b98a');
         return { pts: -25, label: 'Not Nibbles!' };
       }
       const d = Math.hypot(px - x, py - y) / this.R; if (d > 1) return null;
@@ -916,10 +929,10 @@ function initGame() {
 
   /* ---------------- Round 3: flying ducks ---------------- */
   class SkyDuck {
-    constructor(golden, speedMul) {
+    constructor(golden, speedMul, stay = 1) {
       this.golden = golden; this.x = rand(260, VW - 260); this.y = 790; this.alive = true; this.z = 5;
       const sp = rand(230, 320) * speedMul * (golden ? 1.4 : 1), ang = rand(-Math.PI * .78, -Math.PI * .22);
-      this.vx = Math.cos(ang) * sp; this.vy = Math.sin(ang) * sp; this.t = 0; this.life = rand(4, 5.5); this.turn = rand(.8, 1.6);
+      this.vx = Math.cos(ang) * sp; this.vy = Math.sin(ang) * sp; this.t = 0; this.life = rand(4, 5.5) * stay; this.turn = rand(.8, 1.6);
       this.state = 'fly'; this.st = 0; this.s = rand(.8, .95); this.spin = 0; this.ph = rand(0, TAU); if (Math.random() < .5) sfx.farQuack();
     }
     update(dt) {
@@ -933,7 +946,7 @@ function initGame() {
           if (this.x < 120 && this.vx < 0) this.vx *= -1; if (this.x > VW - 120 && this.vx > 0) this.vx *= -1;
           if (this.y < 130 && this.vy < 0) this.vy *= -1; if (this.y > 640 && this.vy > 0 && this.t > 1) this.vy *= -1;
         }
-        if (this.y < -120) { this.alive = false; addFloat(clamp(this.x, 120, VW - 120), 70, 'flew away!', '#c9d6ff', 28); }
+        if (this.y < -120) { this.alive = false; cool(.08); addFloat(clamp(this.x, 120, VW - 120), 70, 'flew away!', '#c9d6ff', 28); }
       } else if (this.state === 'hit') { if (this.st > .25) { this.state = 'fall'; this.st = 0; } }
       else { this.vy += 1400 * dt; this.y += this.vy * dt; this.spin += dt * 10; if (this.y > VH + 100) this.alive = false; }
     }
@@ -1112,26 +1125,36 @@ function initGame() {
   }
 
   /* ---------------- spawning ---------------- */
+  // Each level gives an easy end and a hard end for every knob. Where we sit between them is
+  // "heat": it rises as you hit things and drops when you miss or let targets escape,
+  // and it's capped by how far through the round you are, so nobody gets swamped early.
+  const PROFILES = {
+    junior: { rail: [.65, 1.05], railGap: 1.45, life: [3.2, 2.1], popA: [1, 3], gap: [1.4, .8], cat: .08, sky: [.65, .95], skyA: [1, 3], skyGap: 1.5, stay: 1.35, golden: .12 },
+    normal: { rail: [.85, 1.35], railGap: 1.15, life: [2.6, 1.5], popA: [2, 4], gap: [1.05, .55], cat: .14, sky: [.85, 1.25], skyA: [2, 4], skyGap: 1.15, stay: 1.1, golden: .09 },
+    pro:    { rail: [1.0, 1.7], railGap: 1.0, life: [2.0, 1.1], popA: [2, 5], gap: [.75, .4], cat: .2, sky: [1.0, 1.5], skyA: [2, 5], skyGap: 1.0, stay: 1.0, golden: .08 }
+  };
+  function cool(n) { game.heat = Math.max(0, game.heat - n); }
+  function level() { const p = game.time / ROUND_LEN; return clamp(Math.min(game.heat, .15 + .85 * p), 0, 1); }
   function spawnTick(dt) {
-    const p = game.time / ROUND_LEN, S = game.spawn;
+    const S = game.spawn, P = PROFILES[getLevel()], e = level(), L = r => lerp(r[0], r[1], e);
     if (game.round === 0) {
-      const mul = 1 + p * .6;
+      const mul = L(P.rail);
       ROWS.forEach((r, i) => {
         S[i] = (S[i] ?? rand(0, 1)) - dt;
-        if (S[i] <= 0) { game.things.push(new RailDuck(i, Math.random() < .08, mul)); S[i] = rand(1.1, 2.2) / mul; }
+        if (S[i] <= 0) { game.things.push(new RailDuck(i, Math.random() < P.golden, mul)); S[i] = rand(1.1, 2.2) * P.railGap / mul; }
       });
     } else if (game.round === 1) {
-      S.t = (S.t ?? .3) - dt;
-      const active = game.things.filter(t => t.alive).length;
-      if (S.t <= 0 && active < 2 + Math.floor(p * 3)) {
+      S.t = (S.t ?? .5) - dt;
+      const active = game.things.filter(t => t.alive && !t.cat).length;
+      if (S.t <= 0 && active < Math.round(L(P.popA))) {
         const free = crates.filter(c => !c.busy);
-        if (free.length) { const cr = free[Math.floor(Math.random() * free.length)]; game.things.push(new PopUp(cr, Math.random() < .18, lerp(2.0, 1.15, p))); }
-        S.t = lerp(.75, .4, p);
+        if (free.length) { const cr = free[Math.floor(Math.random() * free.length)]; game.things.push(new PopUp(cr, Math.random() < P.cat, L(P.life))); }
+        S.t = L(P.gap);
       }
     } else {
-      S.t = (S.t ?? .2) - dt;
+      S.t = (S.t ?? .3) - dt;
       const active = game.things.filter(t => t.alive && t.state === 'fly').length;
-      if (S.t <= 0 && active < 2 + Math.floor(p * 2.5)) { game.things.push(new SkyDuck(Math.random() < .1, 1 + p * .5)); S.t = rand(.6, 1.2) * lerp(1, .6, p); }
+      if (S.t <= 0 && active < Math.round(L(P.skyA))) { game.things.push(new SkyDuck(Math.random() < P.golden, L(P.sky), P.stay)); S.t = rand(.6, 1.2) * P.skyGap * lerp(1, .65, e); }
     }
   }
 
