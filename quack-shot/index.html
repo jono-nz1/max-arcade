@@ -160,6 +160,7 @@ body.pad #stage{display:none}
           <button class="chip" data-speed="1">Normal</button>
           <button class="chip" data-speed="2">Zippy</button>
         </div>
+        <div class="speed">Sound: <b id="sndState">not started</b> <button class="chip" id="testSnd">🔊 Test sound</button></div>
         <div class="mousehint">No phone? Use the mouse: click to shoot, right-click or Space to reload.</div>
       </div>
     </div>
@@ -373,11 +374,13 @@ function initGame() {
 
   /* ---------------- audio ---------------- */
   let AC = null, master = null, noiseBuf = null;
-  function audio() {
+  function audio(fresh) {
+    if (fresh && AC && AC.state !== 'running') { try { AC.close(); } catch (e) {} AC = null; }
     if (!AC) {
       try {
         AC = new (window.AudioContext || window.webkitAudioContext)();
-        master = AC.createGain(); master.gain.value = 0.55; master.connect(AC.destination);
+        const comp = AC.createDynamicsCompressor(); comp.connect(AC.destination);
+        master = AC.createGain(); master.gain.value = 1.0; master.connect(comp);
         noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate);
         const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       } catch (e) { return null; }
@@ -1115,7 +1118,8 @@ function initGame() {
   window.__qs = { game, aim, fire, phone, onOrient, calibrate, startRound, newGame };
 
   function unlockAudio() {
-    const a = audio(); if (!a) return;
+    const a = audio(true); if (!a) return;
+    try { const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(a.destination); src.start(0); } catch (e) {}
     const done = () => { if (a.state === 'running') { $('enter').classList.remove('show'); $('soundOff').style.display = 'none'; } };
     a.resume().then(() => { done(); }).catch(() => {});
     done();
@@ -1123,6 +1127,8 @@ function initGame() {
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, e => { if (e.isTrusted) unlockAudio(); }, true));
   $('enter').addEventListener('click', () => { unlockAudio(); sfx.ding(); });
   $('soundOff').addEventListener('click', () => { unlockAudio(); sfx.ding(); });
+  $('testSnd').addEventListener('click', () => { unlockAudio(); sfx.quack(); setTimeout(() => sfx.shot(), 350); });
+  setInterval(() => { const st = $('sndState'); if (st) st.textContent = !AC ? 'not started' : AC.state === 'running' ? 'on ✓' : AC.state; }, 500);
   setInterval(() => { const off = !AC || AC.state !== 'running'; $('soundOff').style.display = off && !$('enter').classList.contains('show') ? 'block' : 'none'; }, 500);
 
   showTitle();
