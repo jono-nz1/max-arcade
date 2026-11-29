@@ -265,7 +265,9 @@ function initPad() {
   const msg = t => $('pMsg').textContent = t || '';
   if (!code) { $('pCode').style.display = ''; $('pGateTxt').textContent = 'Type the 4-letter code shown on the laptop.'; $('pGo').textContent = 'CONNECT'; }
 
+  let aimConn = null, lastA = null;
   function send(o) { if (conn && conn.open) { try { conn.send(o); } catch (e) {} } }
+  function sendAim(o) { const c = aimConn && aimConn.open ? aimConn : conn; if (c && c.open) { try { c.send(o); } catch (e) {} } }
 
   function renderAmmo(n, max) {
     const a = $('pAmmo'); let h = '';
@@ -284,17 +286,23 @@ function initPad() {
     } else if (peer.open) openConn();
   }
   function openConn() {
-    if (conn) { try { conn.close(); } catch (e) {} }
-    conn = peer.connect(PREFIX + code, { serialization: 'json' });
+    if (conn) { const old = conn; conn = null; try { old.close(); } catch (e) {} }
+    if (aimConn) { try { aimConn.close(); } catch (e) {} aimConn = null; }
+    // reliable channel for trigger/reload (never lost), separate fast lossy channel for aiming
+    conn = peer.connect(PREFIX + code, { serialization: 'json', reliable: true, label: 'ctl' });
+    const myConn = conn;
     const to = setTimeout(() => { if (!conn.open) { msg('Can\'t find the laptop. Check the code and that the game is open.'); connect(); } }, 7000);
-    conn.on('open', () => { clearTimeout(to); status('Connected', true); msg(gotOrient ? '' : 'Waiting for tilt data…'); send({ t: 'hello' }); });
+    conn.on('open', () => {
+      clearTimeout(to); status('Connected', true); msg(gotOrient ? '' : 'Waiting for tilt data…'); send({ t: 'hello' });
+      aimConn = peer.connect(PREFIX + code, { serialization: 'json', reliable: false, label: 'aim' });
+    });
     conn.on('data', d => {
       if (!d) return;
       if (d.t === 's') renderAmmo(d.ammo, d.max);
       if (d.t === 'hit' && navigator.vibrate) navigator.vibrate(d.big ? [30, 40, 60] : 25);
       if (d.t === 'msg') msg(d.text);
     });
-    conn.on('close', () => { status('Reconnecting…'); setTimeout(connect, 1200); });
+    conn.on('close', () => { if (conn !== myConn) return; status('Reconnecting…'); setTimeout(connect, 1200); });
   }
 
   // Orientation -> two pointing directions (top edge, and out the back)
@@ -312,10 +320,11 @@ function initPad() {
     // device -Z (out of the back / camera) in world frame
     const bx = -(cY * sZ * sX + cZ * sY), by = -(sZ * sY - cZ * cY * sX), bz = -(cX * cY);
     const deg = 180 / Math.PI;
-    send({ t: 'o', a: [
+    lastA = [
       +(Math.atan2(tx, ty) * deg).toFixed(2), +(Math.asin(clamp(tz, -1, 1)) * deg).toFixed(2),
       +(Math.atan2(bx, by) * deg).toFixed(2), +(Math.asin(clamp(bz, -1, 1)) * deg).toFixed(2)
-    ] });
+    ];
+    sendAim({ t: 'o', a: lastA });
   }
 
   async function start() {
@@ -339,7 +348,7 @@ function initPad() {
   $('pGo').addEventListener('click', start);
 
   const trig = $('trigger');
-  const fire = ev => { ev.preventDefault(); trig.classList.add('down'); send({ t: 'f' }); if (navigator.vibrate) navigator.vibrate(12); };
+  const fire = ev => { ev.preventDefault(); trig.classList.add('down'); send({ t: 'f', a: lastA }); if (navigator.vibrate) navigator.vibrate(12); };
   const up = ev => { ev.preventDefault(); trig.classList.remove('down'); };
   trig.addEventListener('touchstart', fire, { passive: false });
   trig.addEventListener('touchend', up, { passive: false });
@@ -452,11 +461,22 @@ function initGame() {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .04); g.gain.setValueAtTime(vol, t + dur * .8); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(master); o.start(t); lfo.start(t); o.stop(t + dur + .02); lfo.stop(t + dur + .02);
   }
+
+  function rubberSqueak(when = 0, p = 1, vol = .4, len = 1) { // squeaky toy: air forced through a reed, bright and buzzy
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + when, d = .2 * len, o = a.createOscillator(), f = a.createBiquadFilter(), f2 = a.createBiquadFilter(), g = a.createGain();
+    o.type = 'square';
+    o.frequency.setValueAtTime(980 * p, t); o.frequency.exponentialRampToValueAtTime(1420 * p, t + .035); o.frequency.setValueAtTime(1420 * p, t + d * .6); o.frequency.exponentialRampToValueAtTime(1250 * p, t + d);
+    f.type = 'bandpass'; f.frequency.value = 1700 * p; f.Q.value = 1.2; f2.type = 'lowpass'; f2.frequency.value = 5000;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.setValueAtTime(vol * .9, t + d * .75); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(f); f.connect(f2); f2.connect(g); g.connect(master); o.start(t); o.stop(t + d + .02);
+    noiseQ(d * .9, vol * .35, 2600 * p, 'bandpass', 2.5, when, .01); // breathy air
+  }
   function click(when, f, vol, q = 6) { noiseQ(.035, vol, f, 'bandpass', q, when, .001); }
   const sfx = {
     shot() { noise(0.16, 0.9, 2600); tone('sine', 160, 45, 0.16, 0.7); },
     // dry-fire: hammer snaps on an empty chamber, crisp and dead
-    empty() { click(0, 3200, .9, 4); click(0, 7000, .5, 2); tone('triangle', 520, 380, .045, .35, 0, null, .001); click(.075, 2400, .35, 6); },
+    empty() { click(0, 2600, 1, 3); click(0, 6000, .6, 2); ping(640, .32, .38); ping(1530, .2, .22, .004); tone('triangle', 300, 140, .07, .5, 0, null, .001); },
     // pump action: slide back (chk) ... slide forward (chunk) with a little metal ring
     reload() {
       click(0, 1700, .7, 3); noiseQ(.07, .35, 2600, 'bandpass', 1.5, .005); tone('triangle', 240, 160, .06, .3, 0, null, .002);
@@ -464,7 +484,7 @@ function initGame() {
     },
     reloadDone() { ping(3100, .35, .07); ping(4650, .25, .04, .04); },
     // tin gallery duck: metallic plink + rubber squeak + water plop
-    tinDuck() { ping(1650, .55, .22); squeak(.03, .22, rand(.95, 1.08)); tone('sine', 900, 180, .12, .25, .16); noiseQ(.18, .12, 1400, 'bandpass', 1, .16); },
+    tinDuck() { const p = rand(.94, 1.08); ping(1900, .3, .1); rubberSqueak(.02, p, .4); rubberSqueak(.26, p * 1.12, .22, .6); },
     // flying duck: QUACK-quack, feather poof, cartoon fall whistle
     skyDuck() { const p = rand(.95, 1.1); quackV(0, p * 1.12, .55, 1.1); quackV(.2, p * .92, .45, .85); noiseQ(.3, .25, 4500, 'highpass', .7, 0, .005); slideWhistle(.36, 1500, 260, .75, .08); },
     farQuack() { quackV(0, rand(.95, 1.15), .12, .8); },
@@ -480,8 +500,8 @@ function initGame() {
   };
 
   /* ---------------- input: aim ---------------- */
-  const aim = { x: VW / 2, y: VH / 2, rawX: VW / 2, rawY: VH / 2 };
-  const SPEEDS = [{ deg: 26, cut: 0.9 }, { deg: 20, cut: 1.3 }, { deg: 14, cut: 1.8 }];
+  const aim = { x: VW / 2, y: VH / 2, rawX: VW / 2, rawY: VH / 2, instX: VW / 2, instY: VH / 2 };
+  const SPEEDS = [{ deg: 26, cut: 1.4 }, { deg: 20, cut: 2.0 }, { deg: 14, cut: 2.6 }];
   let speedIx = store.get('quackshot.speed', 1);
   class OneEuro {
     constructor() { this.x = null; this.dx = 0; this.t = 0; }
@@ -504,7 +524,8 @@ function initGame() {
     const dy = wrapDeg(yaw - phone.yaw0), dp = pitch - phone.pitch0;
     const sp = SPEEDS[speedIx], ppd = (VW / 2) / sp.deg;
     const t = performance.now();
-    const sx = fx.f(dy, t, sp.cut, 0.06), sy = fy.f(dp, t, sp.cut, 0.06);
+    aim.instX = VW / 2 + dy * ppd; aim.instY = VH / 2 - dp * ppd;
+    const sx = fx.f(dy, t, sp.cut, 0.1), sy = fy.f(dp, t, sp.cut, 0.1);
     aim.rawX = VW / 2 + sx * ppd; aim.rawY = VH / 2 - sy * ppd;
   }
   function calibrate() {
@@ -557,19 +578,22 @@ function initGame() {
     peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
     peer.on('connection', c => {
       c.on('open', () => {
+        if (c.label === 'aim') { if (phone.aimConn && phone.aimConn !== c) { try { phone.aimConn.close(); } catch (e) {} } phone.aimConn = c; return; }
         if (phone.conn && phone.conn !== c) { try { phone.conn.close(); } catch (e) {} }
         phone.conn = c; phone.connected = true; phone.calibrated = false;
         phoneStat('Phone connected ✓', true); toast('📱 Phone connected!');
         sendState(); askCalibrate();
       });
       c.on('data', d => {
-        if (!d || c !== phone.conn) return;
-        if (d.t === 'o') onOrient(d.a);
-        else if (d.t === 'f') phoneFire();
+        if (!d) return;
+        if (d.t === 'o') { if (c === phone.conn || c === phone.aimConn) onOrient(d.a); return; }
+        if (c !== phone.conn) return;
+        if (d.t === 'f') { if (d.a) onOrient(d.a); phoneFire(); }
         else if (d.t === 'r') startReload();
         else if (d.t === 'c') askCalibrate();
       });
       c.on('close', () => {
+        if (c === phone.aimConn) phone.aimConn = null;
         if (c !== phone.conn) return;
         phone.connected = false; phone.calibrated = false; phone.conn = null;
         phoneStat('Phone disconnected. Waiting…'); toast('Phone disconnected (mouse still works)');
@@ -603,7 +627,7 @@ function initGame() {
       return;
     }
     if (!phone.calibrated) return;
-    fire(aim.rawX, aim.rawY, true);
+    fire(aim.instX, aim.instY, true); // exact point at the moment of the trigger, no smoothing lag
   }
 
   // click HTML buttons by shooting them with the phone
