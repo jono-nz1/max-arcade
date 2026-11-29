@@ -388,11 +388,11 @@ function initGame() {
     if (AC.state === 'suspended') AC.resume();
     return AC;
   }
-  function tone(type, f0, f1, dur, vol, when = 0, filt) {
+  function tone(type, f0, f1, dur, vol, when = 0, filt, atk = 0.008) {
     const a = audio(); if (!a) return;
     const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     let node = o;
     if (filt) { const f = a.createBiquadFilter(); f.type = filt[0]; f.frequency.value = filt[1]; f.Q.value = filt[2] || 1; o.connect(f); node = f; }
     node.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
@@ -404,10 +404,70 @@ function initGame() {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
   }
+
+  // ---- richer synth voices ----
+  function noiseQ(dur, vol, freq, type, q, when = 0, atk = 0.002) {
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + when, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = noiseBuf; s.playbackRate.value = rand(.9, 1.1); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t, rand(0, .3)); s.stop(t + dur + 0.02);
+  }
+  function ping(f, dur, vol, when = 0) { // struck metal: inharmonic partials, instant attack
+    const a = audio(); if (!a) return;
+    [[1, 1], [2.76, .5], [5.40, .28], [8.93, .14]].forEach(([r, v], i) => {
+      const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine'; o.frequency.value = f * r;
+      g.gain.setValueAtTime(vol * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur / (1 + i * .7));
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+    });
+  }
+  function squeak(when = 0, vol = .28, p = 1) { // rubber duck squeeze
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + when, o = a.createOscillator(), lfo = a.createOscillator(), ld = a.createGain(), f = a.createBiquadFilter(), g = a.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(1350 * p, t); o.frequency.linearRampToValueAtTime(2350 * p, t + .07); o.frequency.linearRampToValueAtTime(1900 * p, t + .2);
+    lfo.frequency.value = 34; ld.gain.value = 90; lfo.connect(ld); ld.connect(o.frequency);
+    f.type = 'bandpass'; f.frequency.value = 2000; f.Q.value = .8;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.setValueAtTime(vol, t + .14); g.gain.exponentialRampToValueAtTime(0.0001, t + .24);
+    o.connect(f); f.connect(g); g.connect(master); o.start(t); lfo.start(t); o.stop(t + .26); lfo.stop(t + .26);
+  }
+  function quackV(when = 0, p = 1, vol = .5, len = 1) { // nasal duck quack: buzzy source + two formants
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + when, d = .24 * len, o = a.createOscillator(), g = a.createGain(), mix = a.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(300 * p, t); o.frequency.linearRampToValueAtTime(390 * p, t + .035); o.frequency.exponentialRampToValueAtTime(215 * p, t + d);
+    [[950, 5, 1], [2500, 7, .7], [3600, 9, .35]].forEach(([fq, q, v]) => {
+      const f = a.createBiquadFilter(), fg = a.createGain(); f.type = 'bandpass'; f.frequency.value = fq * (0.95 + .1 * p); f.Q.value = q; fg.gain.value = v * 3;
+      o.connect(f); f.connect(fg); fg.connect(mix);
+    });
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .018); g.gain.setValueAtTime(vol * .85, t + d * .55); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    mix.connect(g); g.connect(master); o.start(t); o.stop(t + d + .02);
+  }
+  function slideWhistle(when, f0, f1, dur, vol) {
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + when, o = a.createOscillator(), lfo = a.createOscillator(), ld = a.createGain(), g = a.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    lfo.frequency.value = 7; ld.gain.value = 18; lfo.connect(ld); ld.connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .04); g.gain.setValueAtTime(vol, t + dur * .8); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); lfo.start(t); o.stop(t + dur + .02); lfo.stop(t + dur + .02);
+  }
+  function click(when, f, vol, q = 6) { noiseQ(.035, vol, f, 'bandpass', q, when, .001); }
   const sfx = {
     shot() { noise(0.16, 0.9, 2600); tone('sine', 160, 45, 0.16, 0.7); },
-    empty() { tone('square', 1900, 1500, 0.03, 0.15); },
-    reload() { tone('square', 900, 700, 0.03, 0.15); tone('square', 1300, 1100, 0.04, 0.15, 0.16); noise(0.05, 0.3, 4000, 'highpass', 0.18); },
+    // dry-fire: hammer snaps on an empty chamber, crisp and dead
+    empty() { click(0, 3200, .9, 4); click(0, 7000, .5, 2); tone('triangle', 520, 380, .045, .35, 0, null, .001); click(.075, 2400, .35, 6); },
+    // pump action: slide back (chk) ... slide forward (chunk) with a little metal ring
+    reload() {
+      click(0, 1700, .7, 3); noiseQ(.07, .35, 2600, 'bandpass', 1.5, .005); tone('triangle', 240, 160, .06, .3, 0, null, .002);
+      click(.2, 2900, .9, 4); click(.215, 1200, .6, 3); tone('triangle', 180, 110, .08, .45, .2, null, .002); ping(2100, .22, .06, .21);
+    },
+    reloadDone() { ping(3100, .35, .07); ping(4650, .25, .04, .04); },
+    // tin gallery duck: metallic plink + rubber squeak + water plop
+    tinDuck() { ping(1650, .55, .22); squeak(.03, .22, rand(.95, 1.08)); tone('sine', 900, 180, .12, .25, .16); noiseQ(.18, .12, 1400, 'bandpass', 1, .16); },
+    // flying duck: QUACK-quack, feather poof, cartoon fall whistle
+    skyDuck() { const p = rand(.95, 1.1); quackV(0, p * 1.12, .55, 1.1); quackV(.2, p * .92, .45, .85); noiseQ(.3, .25, 4500, 'highpass', .7, 0, .005); slideWhistle(.36, 1500, 260, .75, .08); },
+    farQuack() { quackV(0, rand(.95, 1.15), .12, .8); },
     quack() { tone('sawtooth', 620, 380, 0.13, 0.35, 0, ['bandpass', 1100, 3]); tone('sawtooth', 560, 340, 0.16, 0.3, 0.14, ['bandpass', 1000, 3]); },
     ding(p = 1) { tone('sine', 1320 * p, 0, 0.5, 0.25); tone('sine', 1980 * p, 0, 0.35, 0.12); },
     clunk() { noise(0.12, 0.6, 600); tone('triangle', 220, 110, 0.12, 0.4); },
@@ -732,7 +792,7 @@ function initGame() {
       if (!inBody && !inHead) return null;
       this.down = 0.001; game.ducks++;
       burst(px, py, 'feather', this.golden ? '#ffe27a' : '#fff6c2'); burst(this.x, ROWS[this.row].y, 'splash');
-      if (this.golden) { sfx.gold(); burst(px, py, 'sparkle'); } else sfx.quack();
+      sfx.tinDuck(); if (this.golden) { sfx.gold(); burst(px, py, 'sparkle'); }
       return { pts: this.golden ? 50 : 10, gold: this.golden, label: this.golden ? 'GOLDEN!' : '' };
     }
   }
@@ -836,7 +896,7 @@ function initGame() {
       this.golden = golden; this.x = rand(260, VW - 260); this.y = 790; this.alive = true; this.z = 5;
       const sp = rand(230, 320) * speedMul * (golden ? 1.4 : 1), ang = rand(-Math.PI * .78, -Math.PI * .22);
       this.vx = Math.cos(ang) * sp; this.vy = Math.sin(ang) * sp; this.t = 0; this.life = rand(4, 5.5); this.turn = rand(.8, 1.6);
-      this.state = 'fly'; this.st = 0; this.s = rand(.8, .95); this.spin = 0; this.ph = rand(0, TAU); sfx.quack();
+      this.state = 'fly'; this.st = 0; this.s = rand(.8, .95); this.spin = 0; this.ph = rand(0, TAU); if (Math.random() < .5) sfx.farQuack();
     }
     update(dt) {
       this.t += dt; this.st += dt;
@@ -866,7 +926,7 @@ function initGame() {
       if (!inBody && !inHead) return null;
       this.state = 'hit'; this.st = 0; this.vy = -100; game.ducks++;
       burst(px, py, 'feather', this.golden ? '#ffe27a' : '#e9dcc2');
-      if (this.golden) { sfx.gold(); burst(px, py, 'sparkle'); } else sfx.quack();
+      sfx.skyDuck(); if (this.golden) { sfx.gold(); burst(px, py, 'sparkle'); }
       const quick = this.t < 1.6;
       return { pts: this.golden ? 75 : quick ? 25 : 20, gold: this.golden, label: this.golden ? 'GOLDEN!' : quick ? 'QUICK!' : '' };
     }
@@ -1073,7 +1133,7 @@ function initGame() {
         game.time += dt; spawnTick(dt);
         const left = ROUND_LEN - game.time;
         if (left < 5.5 && Math.ceil(left) !== lastTick) { lastTick = Math.ceil(left); sfx.tick(); }
-        if (game.reloading > 0) { game.reloading -= dt; if (game.reloading <= 0) { game.reloading = 0; game.ammo = MAX_AMMO; sendState(); } }
+        if (game.reloading > 0) { game.reloading -= dt; if (game.reloading <= 0) { game.reloading = 0; game.ammo = MAX_AMMO; sfx.reloadDone(); sendState(); } }
         if (game.time >= ROUND_LEN) { game.state = 'roundEnd'; game.stateT = 0; addFloat(VW / 2, 420, 'TIME!', '#fff', 110); sfx.ding(.8); }
       } else if (game.state === 'roundEnd' && game.stateT > 1.8) {
         if (game.round < 2) startRound(game.round + 1); else endGame();
@@ -1127,7 +1187,7 @@ function initGame() {
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, e => { if (e.isTrusted) unlockAudio(); }, true));
   $('enter').addEventListener('click', () => { unlockAudio(); sfx.ding(); });
   $('soundOff').addEventListener('click', () => { unlockAudio(); sfx.ding(); });
-  $('testSnd').addEventListener('click', () => { unlockAudio(); sfx.quack(); setTimeout(() => sfx.shot(), 350); });
+  $('testSnd').addEventListener('click', () => { unlockAudio(); sfx.skyDuck(); setTimeout(() => sfx.shot(), 1200); });
   setInterval(() => { const st = $('sndState'); if (st) st.textContent = !AC ? 'not started' : AC.state === 'running' ? 'on ✓' : AC.state; }, 500);
   setInterval(() => { const off = !AC || AC.state !== 'running'; $('soundOff').style.display = off && !$('enter').classList.contains('show') ? 'block' : 'none'; }, 500);
 
