@@ -145,8 +145,6 @@
   #pGate p,#pTurn p{margin:0;font-size:18px;max-width:420px;line-height:1.4}
   #pCode{font:700 36px Fredoka;letter-spacing:8px;text-align:center;width:200px;padding:8px;border-radius:14px;border:0;text-transform:uppercase}
   #pConnect{font:700 26px Fredoka;border:0;border-radius:18px;padding:14px 36px;background:var(--orange);color:#fff;box-shadow:0 6px 0 #c4501d}
-  #pTurn{display:none;font-size:60px}
-  @media (orientation:portrait){ body.pad.started #pTurn{display:flex} }
   @media (max-width:700px){ #camBox{width:160px} #camCanvas{width:160px;height:120px} #hangar{left:16px;top:16px;bottom:16px} }
 </style>
 </head>
@@ -306,7 +304,6 @@
     <input id="pCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" style="display:none">
     <button id="pConnect">CONNECT</button>
   </div>
-  <div id="pTurn"><div>↻</div><p>Turn your phone sideways</p></div>
 </div>
 
 <script>
@@ -351,30 +348,45 @@ function initPad(){
     });
     conn.on('close', () => { if (conn !== mine) return; status('Reconnecting…'); setTimeout(connect, 1200); });
   }
-  function screenAngle(){ const a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0); return ((a % 360) + 360) % 360; }
+  // which way the phone is being held, decided from gravity (never from the screen's auto-rotate)
+  function holdAxes(dv){ const ax = Math.abs(dv[0]), ay = Math.abs(dv[1]);
+    if (ax >= ay) return dv[0] > 0 ? { V:[1,0,0], R:[0,-1,0], side:1 } : { V:[-1,0,0], R:[0,1,0], side:-1 };
+    return dv[1] > 0 ? { V:[0,1,0], R:[1,0,0], side:0 } : { V:[0,-1,0], R:[-1,0,0], side:0 }; }
+  let holdSide = 1, padRot = 0;
+  function layoutPad(){
+    // if the browser shows the page in portrait while the phone is held sideways, turn the controller round so it still looks landscape
+    const pad = $('pad'), portrait = innerHeight > innerWidth;
+    padRot = portrait ? (holdSide >= 0 ? 90 : -90) : 0;
+    if (padRot) Object.assign(pad.style, { inset:'auto', left:'50%', top:'50%', width:innerHeight+'px', height:innerWidth+'px', transform:`translate(-50%,-50%) rotate(${padRot}deg)` });
+    else Object.assign(pad.style, { inset:'0', left:'', top:'', width:'', height:'', transform:'' });
+  }
+  addEventListener('resize', layoutPad); layoutPad();
   function onOrient(e){
     if (e.beta == null || e.gamma == null) return;
     gotOrient = true;
     const r = Math.PI/180, b = e.beta*r, g = e.gamma*r;
     const dv = [-Math.cos(b)*Math.sin(g), Math.sin(b), Math.cos(b)*Math.cos(g)];   // world "up" in phone coordinates
-    const A = screenAngle();
-    const right = A === 90 ? [0,-1,0] : A === 270 ? [0,1,0] : A === 180 ? [-1,0,0] : [1,0,0];
-    const up    = A === 90 ? [1,0,0]  : A === 270 ? [-1,0,0] : A === 180 ? [0,-1,0] : [0,1,0];
-    const dot = (p,q) => p[0]*q[0]+p[1]*q[1]+p[2]*q[2];
-    u = [dot(dv,right), dot(dv,up), dv[2]];
-    const roll = Math.atan2(-u[0], Math.hypot(u[1],u[2])), pitch = Math.atan2(u[2], u[1]);
+    if (Math.abs(dv[0]) > .5) { const sd = dv[0] > 0 ? 1 : -1; if (sd !== holdSide) { holdSide = sd; layoutPad(); } }
+    const H = holdAxes(dv), dot = (p,q) => p[0]*q[0]+p[1]*q[1]+p[2]*q[2];
+    const lu = [dot(dv,H.R), dot(dv,H.V), dv[2]];
+    u = dv;
+    const roll = Math.atan2(-lu[0], Math.hypot(lu[1],lu[2])), pitch = Math.atan2(lu[2], lu[1]);
     $('padAttG').setAttribute('transform', `translate(0 ${Math.max(-40,Math.min(40,(pitch-.8)*60)).toFixed(1)}) rotate(${(roll*57.3).toFixed(1)})`);
     const now = performance.now(); if (now - last < 16) return; last = now;
-    sendFast({ t:'o', u:u.map(v=>+v.toFixed(4)), th:+thr.toFixed(3) });
+    sendFast({ t:'o', d:u.map(v=>+v.toFixed(4)), th:+thr.toFixed(3) });
   }
   // power slider
   const track = $('thrTrack');
-  function setThr(clientY){ const r = track.getBoundingClientRect(); thr = Math.max(0, Math.min(1, 1 - (clientY - r.top)/r.height));
+  function setThr(cx, cy){
+    // works whether or not the controller is turned round
+    const r = track.getBoundingClientRect(), a = -padRot*Math.PI/180, dx = cx - (r.left+r.width/2), dy = cy - (r.top+r.height/2);
+    const ly = dx*Math.sin(a) + dy*Math.cos(a);
+    thr = Math.max(0, Math.min(1, .5 - ly/track.offsetHeight));
     $('thrFill').style.height = thr*100+'%'; $('thrKnob').style.bottom = `calc(${thr*100}% - 7px)`; $('thrLbl').textContent = Math.round(thr*100)+'%';
-    sendFast({ t:'o', u, th:+thr.toFixed(3) }); }
-  track.addEventListener('touchstart', e => { e.preventDefault(); setThr(e.touches[0].clientY); }, { passive:false });
-  track.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.touches) if (t.target === track || track.contains(t.target)) { setThr(t.clientY); break; } }, { passive:false });
-  track.addEventListener('mousedown', e => setThr(e.clientY));
+    sendFast({ t:'o', d:u, th:+thr.toFixed(3) }); }
+  track.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; setThr(t.clientX, t.clientY); }, { passive:false });
+  track.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.touches) if (t.target === track || track.contains(t.target)) { setThr(t.clientX, t.clientY); break; } }, { passive:false });
+  track.addEventListener('mousedown', e => setThr(e.clientX, e.clientY));
   const tap = (el, fn) => { el.addEventListener('touchstart', e => { e.preventDefault(); el.classList.add('down'); fn(); if (navigator.vibrate) navigator.vibrate(12); }, { passive:false });
     el.addEventListener('touchend', () => el.classList.remove('down')); el.addEventListener('click', fn); };
   tap($('pFly'), () => send({ t:'go' })); tap($('pCentre'), () => send({ t:'c' })); tap($('pPause'), () => send({ t:'pause' }));
@@ -388,6 +400,7 @@ function initPad(){
     } catch(e) { $('pGateTxt').textContent = "Couldn't get motion access: " + e.message; return; }
     window.addEventListener('deviceorientation', onOrient);
     started = true; document.body.classList.add('started'); $('pGate').style.display = 'none';
+    try { if (document.documentElement.requestFullscreen && !/iPhone|iPad/.test(navigator.userAgent)) { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } } catch(e){}
     try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch(e){}
     setTimeout(() => { if (!gotOrient) msg('No tilt data from this phone. Open the link over https.'); }, 2500);
     connect();
@@ -1560,8 +1573,7 @@ function startPhoneHost(fresh){
     });
     c.on('data', d => {
       if (!d) return;
-      if (d.t === 'o') { if (Array.isArray(d.u)) PH.u = d.u; if (typeof d.th === 'number') PH.th = d.th; PH.seen = S.t;
-        PH.roll = Math.atan2(-PH.u[0], Math.hypot(PH.u[1], PH.u[2])); PH.pitch = Math.atan2(PH.u[2], PH.u[1]); return; }
+      if (d.t === 'o') { if (Array.isArray(d.d)) PH.dv = d.d; if (typeof d.th === 'number') PH.th = d.th; PH.seen = S.t; phoneAngles(); return; }
       if (c !== PH.conn) return;
       if (d.t === 'go') phoneGo(); else if (d.t === 'c') phoneCentre(); else if (d.t === 'pause') { if (['fly','resume','pause'].includes(S.state)) togglePause(); }
     });
@@ -1584,10 +1596,19 @@ function goPhone(){
   if (!PH.connected) { $('loadMsg').textContent = 'Scan the code below with your phone first.'; return; }
   $('loadMsg').textContent = '';
   Snd.setEngine(PLANES[S.planeIdx].engine);
-  S.useHands = false; S.usePhone = true; resetPlayer(); resetCourse();
+  S.useHands = false; S.usePhone = true; PH.axes = null; resetPlayer(); resetCourse();
   S.state = 'phonecal'; showOnly('phonecal'); phoneMsg('Hold the phone comfy, then tap CENTRE');
 }
-function setPhoneNeutral(){ PH.roll0 = PH.roll; PH.pitch0 = PH.pitch; }
+// The hold (which edge is "up") is fixed when CENTRE is tapped, so the phone's screen auto-rotating mid-turn changes nothing.
+function holdAxes(dv){ const ax = Math.abs(dv[0]), ay = Math.abs(dv[1]);
+  if (ax >= ay) return dv[0] > 0 ? { V:[1,0,0], R:[0,-1,0] } : { V:[-1,0,0], R:[0,1,0] };
+  return dv[1] > 0 ? { V:[0,1,0], R:[1,0,0] } : { V:[0,-1,0], R:[-1,0,0] }; }
+function phoneAngles(){
+  const dv = PH.dv || [0,.7,.7], A = PH.axes || holdAxes(dv), dot = (p,q) => p[0]*q[0]+p[1]*q[1]+p[2]*q[2];
+  const ux = dot(dv,A.R), uy = dot(dv,A.V), uz = dv[2];
+  PH.roll = Math.atan2(-ux, Math.hypot(uy, uz)); PH.pitch = Math.atan2(uz, uy);
+}
+function setPhoneNeutral(){ PH.axes = holdAxes(PH.dv || [0,.7,.7]); phoneAngles(); PH.roll0 = PH.roll; PH.pitch0 = PH.pitch; }
 function phoneGo(){
   if (S.state === 'hangar') goPhone();
   else if (S.state === 'phonecal') phoneCentre();
@@ -2061,7 +2082,7 @@ buildRunways(); setPlane(S.planeIdx); renderPlayers(); renderModes(); renderSens
 updateChunks(0, 0, true);
 showOnly('hangar');
 requestAnimationFrame(frame);
-window.SKY = { PH, phoneMsg, phoneCentre, phoneGo, RUNWAYS, runwayAt, groundH, beginCamCheck, drawCamCheck, afterCamCheck, S, player, H, keys, startFlight, goKeys, setPlane, course, beginCalibration, get cal(){return cal;}, input };
+window.SKY = { phoneAngles, PH, phoneMsg, phoneCentre, phoneGo, RUNWAYS, runwayAt, groundH, beginCamCheck, drawCamCheck, afterCamCheck, S, player, H, keys, startFlight, goKeys, setPlane, course, beginCalibration, get cal(){return cal;}, input };
 } // end !IS_PAD
 </script>
 </body>
