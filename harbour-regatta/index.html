@@ -108,7 +108,54 @@ input[type=text]{font:inherit;font-size:18px;padding:12px 14px;border-radius:12p
 #yardPreview .previewTitle strong{display:block;font-size:20px}#yardPreview .previewTitle span{font-size:12px;opacity:.75}
 #yardViews{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;cursor:default}#yardViews button{background:#27394d;border:1px solid #52677e;border-radius:8px;padding:8px 11px;font-size:12px;color:#fff}#yardViews button.on{background:#ffd166;color:#152438}
 @media (max-width:680px) and (orientation:portrait){#yard .panel.side{left:8px;right:8px;top:51%;bottom:8px;width:auto}#yardPreview{left:8px;right:8px;top:4px;bottom:50%;padding:5px}#yardViews button{padding:5px 8px}#yardPreview .previewTitle strong{font-size:15px}#yardPreview .previewTitle span{font-size:10px}}
-#startClock{position:fixed;z-index:4;left:50%;top:30%;transform:translateX(-50%);pointer-events:none;text-align:center;background:rgba(8,24,44,.72);padding:12px 25px;border-radius:16px;color:white;font-weight:700}#startClock strong{display:block;font-size:48px;color:#ffd166;line-height:1.1}#startClock small{font-size:13px}</style>
+#startClock{position:fixed;z-index:4;left:50%;top:30%;transform:translateX(-50%);pointer-events:none;text-align:center;background:rgba(8,24,44,.72);padding:12px 25px;border-radius:16px;color:white;font-weight:700}#startClock strong{display:block;font-size:48px;color:#ffd166;line-height:1.1}#startClock small{font-size:13px}
+/* Phone in landscape: keep the middle of the screen clear for the boat */
+#pauseToggles{display:none;gap:6px;margin:6px 0}
+#pauseToggles .btn{margin:0;flex:1;font-size:14px;padding:8px 6px}
+#pauseToggles .btn.on{background:rgba(109,255,138,.22);border-color:#6dff8a}
+#a2hs{font-size:13px;margin:14px 0 0;opacity:.85}
+@media (pointer:coarse) and (max-height:540px){
+ #hudTL{padding:5px 9px;max-width:200px;border-radius:10px;background:rgba(8,24,44,.45);left:max(8px,env(safe-area-inset-left));top:max(6px,env(safe-area-inset-top))}
+ #hudMode,#hudThen{display:none}
+ #hudTime{font-size:15px;line-height:1.15}
+ #hudMarks{font-size:12px;line-height:1.25}
+ #nav{margin-top:2px;gap:5px} #arrow{width:16px;height:16px} #dist{font-size:13px}
+ #rowCoach{font-size:11px!important;padding:4px 6px!important;margin-top:4px!important}
+ #mini{display:none}
+ #hudBtns{top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));bottom:auto;gap:6px}
+ #hudBtns .ibtn{width:34px;height:34px;font-size:15px}
+ #hudBtns .pill{width:auto;padding:0 10px;font-size:11px}
+ #btnLines,#btnGhost,#btnSound{display:none!important}
+ #pace{top:max(8px,env(safe-area-inset-top));width:130px;padding:0;background:none}
+ #paceTitle,#paceHint{display:none}
+ #paceTrack{height:6px;margin:4px 0}
+ #paceNeedle{height:12px;top:-3px}
+ #autoTag{display:none}
+ #dialWrap{bottom:max(4px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;background:rgba(8,24,44,.4);padding:3px 12px 3px 4px;border-radius:30px}
+ #dial{width:50px;height:50px;margin:0}
+ #spdRow{font-size:11px;white-space:nowrap}
+ #spd{font-size:17px}
+ #pos{font-size:12px}
+ #trim,#windTxt{display:none}
+ #toast{top:max(28px,env(safe-area-inset-top));font-size:13px;padding:5px 12px;max-width:44vw}
+ #toast .count{font-size:28px}
+ #startClock{top:max(26px,env(safe-area-inset-top));padding:4px 12px;border-radius:12px}
+ #startClock strong{font-size:22px;display:inline;margin:0 6px}
+ #startClock small{font-size:10px}
+ #sheetWrap{left:max(10px,env(safe-area-inset-left));bottom:10px;font-size:9px;opacity:.8}
+ #sheetSlider{width:54px;height:118px;border-radius:27px;background:rgba(8,24,44,.3)}
+ #sheetKnob{width:44px;height:44px;margin:-22px 0 0 -22px;background:rgba(255,255,255,.7)}
+ #rudderPad{right:max(10px,env(safe-area-inset-right));bottom:14px;width:168px;height:64px;border-radius:32px;background:rgba(8,24,44,.3)}
+ #rudderKnob{width:50px;height:50px;margin:-25px 0 0 -25px;background:rgba(255,255,255,.7)}
+ #rudderLbl{right:max(10px,env(safe-area-inset-right));bottom:82px;width:168px;font-size:9px;opacity:.7}
+ #card .panel,#pause .panel{max-height:calc(100% - 12px);padding:10px 16px;overflow:auto}
+ #cardTitle{font-size:19px;margin:0 0 4px}
+ #cardBody{font-size:13px}
+ #cardBody canvas{max-height:46vh;width:auto!important;height:auto!important}
+ #cardBtn,#cardBtn2{position:sticky;bottom:0}
+ #pauseToggles{display:flex}
+}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -117,7 +164,7 @@ input[type=text]{font:inherit;font-size:18px;padding:12px 14px;border-radius:12p
   <div class="panel">
     <h1>Harbour <span>Regatta</span></h1>
     <div class="tag">⛵ Sailing on Evans Bay, Wellington</div>
-    <div style="max-width:300px;margin:28px auto 0"><button class="btn primary" id="btnStart">Let's sail</button></div>
+    <div style="max-width:300px;margin:28px auto 0"><button class="btn primary" id="btnStart">Let's sail</button></div><p id="a2hs" class="muted hidden">For full screen on iPhone: tap Share, then Add to Home Screen.</p>
   </div>
 </div>
 
@@ -208,7 +255,7 @@ input[type=text]{font:inherit;font-size:18px;padding:12px 14px;border-radius:12p
   <div id="rudderPad"><div id="rudderKnob"></div></div>
 </div>
 <div id="pause" class="hidden"><div class="panel"><h2>Paused</h2>
-  <button class="btn primary" id="btnResume">Keep sailing</button>
+  <button class="btn primary" id="btnResume">Keep sailing</button><div id="pauseToggles"><button class="btn" id="pLines">Laylines</button><button class="btn" id="pGhost">Ghost</button><button class="btn" id="pSound">Sound</button></div>
   <button class="btn" id="btnRestart">Restart</button>
   <button class="btn" id="pauseEasy">Auto sails</button>
   <button class="btn" id="btnQuit">Back to menu</button>
@@ -2092,7 +2139,8 @@ function updateMarkPointer() {
   else { cs.applyMatrix4(camera.projectionMatrix); x = cs.x; y = cs.y; }
   if (!behind && Math.abs(x) < 0.94 && y < 0.66 && y > -0.88) { el.classList.add('hidden'); return; }
   const W = innerWidth, H = innerHeight;
-  const left = 72, right = W - 72, top = 140, bottom = H - (IS_TOUCH ? 150 : 96);
+  const ph = IS_TOUCH && H < 540;
+  const left = ph ? 84 : 72, right = W - (ph ? 84 : 72), top = ph ? 60 : 140, bottom = H - (ph ? 96 : IS_TOUCH ? 150 : 96);
   const ox = (left + right) / 2, oy = (top + bottom) / 2;
   const dx = x * W / 2, dy = -y * H / 2; // screen pixels, y down
   let t = Infinity;
@@ -2413,7 +2461,18 @@ function togglePause() {
   if (!S || !$('card').classList.contains('hidden')) return;
   S.paused = !S.paused; $('pause').classList.toggle('hidden', !S.paused);
   $('pauseEasy').textContent = S.mode === 'lesson' ? 'Auto sails: set by lesson' : 'Auto sails: ' + (S.autoTrim ? 'ON' : 'OFF');
+  syncPauseToggles();
 }
+// Phone pause menu carries the toggles that don't fit on a small screen.
+function syncPauseToggles() {
+  $('pLines').classList.toggle('on', save.settings.lines !== false);
+  $('pSound').textContent = (save.settings.sound ? '🔊' : '🔇') + ' Sound';
+  const g = $('btnGhost'); $('pGhost').classList.toggle('hidden', g.classList.contains('hidden') || !S?.ghost); $('pGhost').textContent = g.textContent;
+}
+$('pLines').onclick = () => { toggleLines(); syncPauseToggles(); };
+$('pGhost').onclick = () => { $('btnGhost').click(); syncPauseToggles(); };
+$('pSound').onclick = () => { $('btnSound').click(); syncPauseToggles(); };
+if (/iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone) $('a2hs').classList.remove('hidden');
 function restart() { if (!S) return; const m = S.mode, cfg = S.cfg; $('pause').classList.add('hidden'); startSession(m, cfg); }
 function quitToMenu() { $('pause').classList.add('hidden'); $('card').classList.add('hidden'); endSession(); renderMenu(); showScreen('menu'); }
 
