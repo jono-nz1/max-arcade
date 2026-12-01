@@ -828,6 +828,47 @@ function haloWidth(t) {
   const i = Math.min(9,Math.floor(t*10)), f=t*10-i;
   return lerp(a[i],a[i+1],f);
 }
+// Inside half-width of the hull at height y in one cross-section (0 below the keel line).
+function secHalfWidth(sec, y) {
+  const r = sec.ring;
+  if (y <= r[0][1]) return 0;
+  for (let j = 1; j < r.length; j++) {
+    const x0 = r[j - 1][0], y0 = r[j - 1][1], x1 = r[j][0], y1 = r[j][1];
+    if (y <= y1) return y1 - y0 < 1e-6 ? x1 : x0 + (x1 - x0) * (y - y0) / (y1 - y0);
+  }
+  return r[r.length - 1][0];
+}
+function hullHalfWidth(secs, z, y) {
+  const z0 = secs[0].z, z1 = secs[secs.length - 1].z;
+  if (z <= z0 || z >= z1) return 0;
+  const f = (z - z0) / (z1 - z0) * (secs.length - 1), i = Math.min(secs.length - 2, Math.floor(f)), t = f - i;
+  return secHalfWidth(secs[i], y) * (1 - t) + secHalfWidth(secs[i + 1], y) * t;
+}
+function hullBottomAt(secs, z) {
+  const z0 = secs[0].z, z1 = secs[secs.length - 1].z, f = clamp((z - z0) / (z1 - z0), 0, 1) * (secs.length - 1);
+  const i = Math.min(secs.length - 2, Math.floor(f)), t = f - i;
+  return secs[i].ring[0][1] * (1 - t) + secs[i + 1].ring[0][1] * t;
+}
+// Squeeze a dinghy's flat interior fittings so no corner pokes out through the hull skin.
+function fitPartsInsideHull(tilt, secs, margin) {
+  const v = new THREE.Vector3(), inv = new THREE.Matrix4();
+  for (const m of tilt.children) {
+    if (!m.isMesh || m.userData.outside) continue;
+    const type = m.geometry && m.geometry.type;
+    if (type !== 'BoxGeometry' && type !== 'ExtrudeGeometry') continue;
+    m.updateMatrix(); inv.copy(m.matrix).invert();
+    const pos = m.geometry.attributes.position;
+    for (let k = 0; k < pos.count; k++) {
+      v.fromBufferAttribute(pos, k).applyMatrix4(m.matrix);
+      const bot = hullBottomAt(secs, v.z) + margin;
+      if (v.y < bot) v.y = bot;
+      const hw = Math.max(0, hullHalfWidth(secs, v.z, v.y) - margin);
+      if (Math.abs(v.x) > hw) v.x = Math.sign(v.x) * hw;
+      v.applyMatrix4(inv); pos.setXYZ(k, v.x, v.y, v.z);
+    }
+    pos.needsUpdate = true; m.geometry.computeVertexNormals(); m.geometry.computeBoundingSphere();
+  }
+}
 function makeHullGeometry(g) {
   const NS = 30, NR = 9;
   const pos = [], col = [], uvs = [];
@@ -1160,7 +1201,7 @@ function createBoat(type, look, opts) {
     inner.scale.set(0.92, 0.92, 0.94); inner.position.y = 0.028; tilt.add(inner);
     const bulkMat = mk({ color: '#f0ede4', roughness: 0.88, side: THREE.DoubleSide });
     const sternBulk = new THREE.Mesh(new THREE.BoxGeometry(g.B * 0.76, 0.28, 0.035), bulkMat); sternBulk.position.set(0, 0.16, g.L * 0.455); tilt.add(sternBulk);
-    const bowBulk = new THREE.Mesh(new THREE.BoxGeometry(g.B * 0.42, 0.20, 0.03), bulkMat); bowBulk.position.set(0, 0.18, -g.L * 0.44); bowBulk.rotation.x = -0.18; tilt.add(bowBulk);
+    const bowBulk = new THREE.Mesh(new THREE.BoxGeometry(g.B * 0.42, 0.20, 0.03), bulkMat); bowBulk.position.set(0, 0.22, -g.L * 0.385); bowBulk.rotation.x = -0.18; tilt.add(bowBulk); // tucked aft of the raked bow transom
     const rimMat=mk({color:'#f0ede4',roughness:.75});
     const rimPts=geoms.sec.map(sc=>new THREE.Vector3(sc.ring[9][0],sc.ring[9][1],sc.z));
     rimPts.push(...geoms.sec.slice().reverse().map(sc=>new THREE.Vector3(-sc.ring[9][0],sc.ring[9][1],sc.z)));
@@ -1171,7 +1212,7 @@ function createBoat(type, look, opts) {
     const caseM = mk({ color: '#d7d1c2', roughness: 0.85 });
     const caseBox = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.34, 0.74), caseM); caseBox.position.set(0, 0.19, -0.08); tilt.add(caseBox);
     const mastPartner = new THREE.Mesh(new THREE.BoxGeometry(g.B * 0.44, 0.04, 0.10), wood); mastPartner.position.set(0, 0.31, -0.72); tilt.add(mastPartner);
-    const board = new THREE.Mesh(new THREE.BoxGeometry(0.05, g.keel, 0.42), wood); board.position.set(0, g.bottom - g.keel / 2 + 0.1, -0.16); tilt.add(board);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.05, g.keel, 0.42), wood); board.position.set(0, g.bottom - g.keel / 2 + 0.1, -0.16); board.userData.outside = true; tilt.add(board);
     for (const sx of [-1,1]) {
       const tank = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.11, g.L * 0.48), mk({ color: '#f4f1e8', roughness: 0.88 }));
       tank.position.set(sx * (g.B * 0.28), 0.12, 0.03); tilt.add(tank);
@@ -1210,7 +1251,7 @@ function createBoat(type, look, opts) {
     const thwart = new THREE.Mesh(new THREE.BoxGeometry(g.B * 0.50, 0.045, 0.13), wood); thwart.position.set(0, 0.205, -0.40); tilt.add(thwart);
     const mastPartner = new THREE.Mesh(new THREE.BoxGeometry(g.B * 0.30, 0.03, 0.08), wood); mastPartner.position.set(0, 0.185, -0.70); tilt.add(mastPartner);
     const caseBox = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.24, 0.76), mk({ color: '#d9d4c6', roughness: 0.88 })); caseBox.position.set(0, 0.16, -0.03); tilt.add(caseBox);
-    const board = new THREE.Mesh(new THREE.BoxGeometry(0.042, g.keel, 0.24), mk({ color: '#c8c2b2', roughness: 0.82 })); board.position.set(0, g.bottom - g.keel / 2 + 0.11, -0.03); tilt.add(board);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.042, g.keel, 0.24), mk({ color: '#c8c2b2', roughness: 0.82 })); board.position.set(0, hullBottomAt(geoms.sec, -0.03) - g.keel / 2 + 0.11, -0.03); board.userData.outside = true; tilt.add(board); // hangs from the real hull bottom
     const bowBulk = new THREE.Mesh(new THREE.BoxGeometry(g.B * 0.24, 0.15, 0.03), sideDeckCol); bowBulk.position.set(0, 0.13, -g.L * 0.42); bowBulk.rotation.x = -0.22; tilt.add(bowBulk);
   } else {
     // Extend the fin root into the hull, preserving the original draft and sweep.
@@ -1219,6 +1260,7 @@ function createBoat(type, look, opts) {
     keel.position.set(0, (rootY+tipY)/2, -0.35); tilt.add(keel);
     if (g.bulb) { const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), metal); bulb.scale.set(1, 0.9, 3.6); bulb.position.set(0, g.bottom - g.keel + 0.05, 0.0); tilt.add(bulb); }
   }
+  if (type === 'opti' || type === 'rc') fitPartsInsideHull(tilt, geoms.sec, 0.012);
   // rudder hangs from the hull bottom near the stern
   const dinghy = type === 'opti' || type === 'rc';
   const rT = dinghy ? 1 : 0.86, rSec = geoms.sec[Math.round(rT * 30)], rBot = Math.min(...rSec.ring.map(r => r[1]));
