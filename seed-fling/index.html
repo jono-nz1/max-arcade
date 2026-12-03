@@ -173,7 +173,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd54a;outline-offse
     <button data-tab="seed">🌰<br>Seeds</button>
     <button data-tab="food">🍪<br>Snacks</button>
     <button data-tab="trail">✨<br>Trails</button>
-    <button data-tab="gym">💪<br>Gym</button>
+    <button data-tab="gym">💪<br>Bar</button>
     <button data-tab="up">⭐<br>Boosts</button>
   </div>
   <div id="shopBody"></div>
@@ -333,20 +333,19 @@ const TRAILS=[
  {id:'galaxy',n:'Galaxy Trail',e:'🌌',luck:10,dist:0.3,cost:1e7,col:'#a06bff'},
  {id:'money',n:'Money Trail',e:'💸',luck:15,dist:0.4,cost:8e7,col:'#3ccf4e'}];
 const EQ=[
- {n:'Wood Pull-up Bar',e:'🪵',k:'bar',c:'#a0703c',per:1,cost:0},
- {n:'Stone Pull-up Bar',e:'🪨',k:'bar',c:'#9aa0a6',per:3,cost:60},
- {n:'Basic Treadmill',e:'🏃',k:'tread',c:'#4a90e2',per:8,cost:300},
- {n:'Iron Pull-up Bar',e:'⚙️',k:'bar',c:'#5d6670',per:20,cost:1200},
- {n:'Speedy Treadmill',e:'💨',k:'tread',c:'#2bb673',per:50,cost:5000},
- {n:'Gold Pull-up Bar',e:'🥇',k:'bar',c:'#ffc531',per:120,cost:20000,glow:1},
- {n:'Golden Treadmill',e:'🏅',k:'tread',c:'#ffd84a',per:200,cost:45000,glow:1},
- {n:'Lava Treadmill',e:'🌋',k:'tread',c:'#ff5a1f',per:300,cost:80000,glow:1},
- {n:'Obsidian Pull-up Bar',e:'🟣',k:'bar',c:'#5a2a98',per:700,cost:3e5,glow:1},
- {n:'Rocket Treadmill',e:'🚀',k:'tread',c:'#ff3d6e',per:1500,cost:1.2e6,glow:1},
- {n:'Diamond Pull-up Bar',e:'💎',k:'bar',c:'#7fe8ff',per:3500,cost:5e6,glow:1},
- {n:'Cosmic Treadmill',e:'🪐',k:'tread',c:'#8a4dff',per:8000,cost:2e7,glow:1},
- {n:'Rainbow Pull-up Bar',e:'🌈',k:'bar',c:'#ff66cc',per:18000,cost:8e7,glow:1,rb:1},
- {n:'Galaxy Treadmill',e:'🌌',k:'tread',c:'#5a3aff',per:40000,cost:3e8,glow:1,rb:1}];
+ {n:'Wood Bar',e:'🪵',c:'#a0703c',per:1,cost:0},
+ {n:'Stone Bar',e:'🪨',c:'#9aa0a6',per:3,cost:60},
+ {n:'Copper Bar',e:'🟠',c:'#c8702a',per:8,cost:300},
+ {n:'Iron Bar',e:'⚙️',c:'#5d6670',per:20,cost:1200},
+ {n:'Silver Bar',e:'🥈',c:'#d8dce4',per:50,cost:5000},
+ {n:'Gold Bar',e:'🥇',c:'#ffc531',per:120,cost:20000,glow:1},
+ {n:'Emerald Bar',e:'💚',c:'#2bd16a',per:300,cost:80000,glow:1},
+ {n:'Obsidian Bar',e:'🟣',c:'#5a2a98',per:700,cost:3e5,glow:1},
+ {n:'Ruby Bar',e:'❤️',c:'#ff2d55',per:1500,cost:1.2e6,glow:1},
+ {n:'Diamond Bar',e:'💎',c:'#7fe8ff',per:3500,cost:5e6,glow:1},
+ {n:'Cosmic Bar',e:'🪐',c:'#8a4dff',per:8000,cost:2e7,glow:1},
+ {n:'Rainbow Bar',e:'🌈',c:'#ff66cc',per:18000,cost:8e7,glow:1,rb:1},
+ {n:'Galaxy Bar',e:'🌌',c:'#5a3aff',per:40000,cost:3e8,glow:1,rb:1}];
 const UPG=[
  {id:'charm',n:'Lucky Charm',e:'🧿',max:10,cost:l=>Math.round(100*Math.pow(2,l))},
  {id:'steady',n:'Steady Hand',e:'✋',max:6,cost:l=>Math.round(80*Math.pow(2.1,l))}];
@@ -357,7 +356,7 @@ const TOTAL=WORLDS.reduce((a,X)=>a+X.zones.length*2*RAR.length,0);
 
 /* ================= SAVE ================= */
 const KEY='seedfling3d_v2';
-function newSave(n){return{name:n,col:PCOLS[n]||'#'+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0'),money:0,str:0,eq:0,charm:0,steady:0,slots:6,world:0,worlds:{0:1},bestW:{0:0},seeds:{},foods:{},trails:{none:1},trail:'none',found:{},garden:[],bag:[],held:-1,best:0,throws:0,last:Date.now()}}
+function newSave(n){return{name:n,col:PCOLS[n]||'#'+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0'),money:0,str:0,eq:0,charm:0,steady:0,slots:6,eqv:2,world:0,worlds:{0:1},bestW:{0:0},seeds:{},foods:{},trails:{none:1},trail:'none',found:{},garden:[],bag:[],held:-1,best:0,throws:0,last:Date.now()}}
 let DB=null;try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!DB||!DB.players){DB={players:{},current:null};let old=null;try{old=JSON.parse(localStorage.getItem('seedfling3d_v1'))}catch(e){}
  ['Max','Izzy','Dad','Mum'].forEach(n=>DB.players[n]=newSave(n));
@@ -457,7 +456,7 @@ function genHub(){VL=[];VG=[];VS=[];
  vx(-3.2,0,13.6,.5,5,.5,'#8b5a2b');vx(3.2,0,13.6,.5,5,.5,'#8b5a2b');vx(0,4,13.6,8,1.8,.4,'#8b5a2b');
  gardenSign=new THREE.Mesh(new THREE.PlaneGeometry(7.6,1.6),new THREE.MeshBasicMaterial({transparent:true}));gardenSign.position.set(0,4.9,13.85);scene.add(gardenSign);
  // gym floor
- vx(-23,0,21,22,0.12,42,'#b8b8b8');const gs=sprite('💪 GYM','#ffffff',300,1.6);gs.position.set(-23,6,-1);scene.add(gs);
+ vx(-23,0,12,10,0.12,9,'#b8b8b8');vx(-23,0,12,8,0.18,7,'#d0d0d0');const gs=sprite('💪 GYM','#ffffff',300,1.6);gs.position.set(-23,8.6,10);scene.add(gs);
  // shops
  SHOPS.forEach(sh=>{const x=26,z=sh.z;vx(x,0,z,5,1.2,2.4,'#8b5a2b');vx(x+1.6,0,z,1.6,5,6,'#a0703c');vx(x-2.4,0,z-2.8,.3,4,.3,'#6d4420');vx(x-2.4,0,z+2.8,.3,4,.3,'#6d4420');for(let i=0;i<6;i++)vx(x-.6,4,z-2.5+i,5,.4,1,i%2?'#ffffff':sh.c);vx(x,1.2,z,1,.6,1,sh.c,true);const s=sprite(`${sh.e} ${sh.n.toUpperCase()}`,'#ffffff',520,1.3);s.position.set(x-1,6,z);scene.add(s)});
  // portal plaza
@@ -585,14 +584,13 @@ function bdBuild(t,m,sd,p){const x=sd*(48+rnd(m*sd)*10),z=-m-rnd(m+sd)*30;
  }}
 
 function setGardenSign(){if(!S)return;gardenSign.material.map=canvasTex(`🏡 ${S.name.toUpperCase()}'S GARDEN`,640,134,52,'#ffffff');gardenSign.material.needsUpdate=true}
-const eqPos=i=>[i%2?-18:-28,5+Math.floor(i/2)*5.5];
+const GYM=[-23,12];
 let rbMats=[];
 function rebuildGym(){if(gymGroup)scene.remove(gymGroup);gymGroup=new THREE.Group();rbMats=[];
- EQ.forEach((E,i)=>{const[x,z]=eqPos(i),own=i<=S.eq,next=i===S.eq+1;const col=own?E.c:'#7a7a7a';const mt=new THREE.MeshLambertMaterial({color:col});if(own&&E.glow)mt.emissive=new THREE.Color(mix(E.c,'#000000',0.6));if(own&&E.rb)rbMats.push(mt);
-  const add=(a,b,c,d,e,f,m)=>{const o=new THREE.Mesh(BOX,m);o.position.set(a,b+e/2,c);o.scale.set(d,e,f);gymGroup.add(o)};
-  if(E.k==='bar'){add(x-1.4,0,z,.35,4.2,.35,mt);add(x+1.4,0,z,.35,4.2,.35,mt);add(x,4,z,3.2,.22,.22,mt)}
-  else{add(x,0,z,1.8,.4,3.2,lam('#333333'));add(x,.4,z,1.3,.06,3,lam('#111111'));add(x-.8,.4,z+.2,.12,1,2.2,mt);add(x+.8,.4,z+.2,.12,1,2.2,mt);add(x,.4,z-1.5,.25,1.6,.25,lam('#444444'));add(x,1.9,z-1.5,1.2,.6,.25,own?bas(E.c):lam('#555555'))}
-  const label=own?`${E.e} +${fmt(E.per)}`:next?`${E.e} ${cash(E.cost)}`:`🔒 ${cash(E.cost)}`;const s=sprite(label,own?'#ffffff':next?'#ffe066':'#bbbbbb',360,0.9);s.position.set(x,5.2,z);gymGroup.add(s)});
+ const E=EQ[S.eq],[x,z]=GYM,mt=new THREE.MeshLambertMaterial({color:E.c});if(E.glow)mt.emissive=new THREE.Color(mix(E.c,'#000000',0.6));if(E.rb)rbMats.push(mt);
+ const add=(a,b,c,d,e,f,m)=>{const o=new THREE.Mesh(BOX,m);o.position.set(a,b+e/2,c);o.scale.set(d,e,f);gymGroup.add(o)};
+ add(x-1.6,0,z,.45,4.4,.45,mt);add(x+1.6,0,z,.45,4.4,.45,mt);add(x,4.1,z,3.6,.26,.26,mt);add(x-1.6,0,z,1,.25,1,lam('#555555'));add(x+1.6,0,z,1,.25,1,lam('#555555'));add(x-1.6,4.4,z,.6,.3,.6,mt);add(x+1.6,4.4,z,.6,.3,.6,mt);
+ const s=sprite(`${E.e} ${E.n.toUpperCase()} +${fmt(E.per)}`,'#ffffff',520,1);s.position.set(x,5.8,z);gymGroup.add(s);
  scene.add(gymGroup)}
 
 /* ================= PLANTS ================= */
@@ -764,8 +762,8 @@ function collect(){$('mRev').classList.remove('show');if(landed){burst(landed.g.
  phase='idle';$('joy').style.display='';$('ctxBody').style.opacity=1;ctxKey='?';setNav();updateHeld();renderHud();pop('🎒 Walk to your garden to plant it!','#c9ffb8',22)}
 
 /* training */
-function rep(){const i=training,E=EQ[i];S.str+=E.per;pullT=0;pop(`+${fmt(E.per)} 💪`,'#9dd8ff',26,'rp');snd(E.k==='bar'?420+Math.random()*80:300+Math.random()*60,0.08,'square',0.05);renderHud();const md=Math.round(maxDist(S.str));$('ctxInfo').textContent=`${E.e} ${E.n} · +${fmt(E.per)} per ${E.k==='bar'?'pull-up':'run'} · 💪 ${fmt(S.str)} · max throw about ${md}m`}
-function buyEq(i){const E=EQ[i];if(i!==S.eq+1||S.money<E.cost)return;S.money-=E.cost;S.eq=i;rebuildGym();fanfare(2);pop(`${E.e} ${E.n}!`,'#9dd8ff',26);save();ctxKey='?';renderHud()}
+function rep(){const i=training,E=EQ[i];S.str+=E.per;pullT=0;pop(`+${fmt(E.per)} 💪`,'#9dd8ff',26,'rp');snd(420+Math.random()*80,0.08,'square',0.05);renderHud();const md=Math.round(maxDist(S.str));$('ctxInfo').textContent=`${E.e} ${E.n} · +${fmt(E.per)} per pull-up · 💪 ${fmt(S.str)} · max throw about ${md}m`}
+function buyEq(i){const E=EQ[i];if(!E||i!==S.eq+1||S.money<E.cost)return;S.money-=E.cost;S.eq=i;if(training!==null)training=i;rebuildGym();fanfare(2);pop(`${E.e} ${E.n}!`,'#9dd8ff',26);save();ctxKey='?';renderHud()}
 /* plots */
 function plotAct(i){if(i<S.slots){if(S.garden[i]){S.bag.push(S.garden[i]);S.garden[i]=null;S.held=S.bag.length-1;snd(600,0.1,'triangle',0.1)}else if(S.held>=0&&S.bag[S.held]){S.garden[i]=S.bag.splice(S.held,1)[0];S.held=S.bag.length?Math.min(S.held,S.bag.length-1):-1;fanfare(1);pop(`+${cash(plantRate(S.garden[i]))}/s`,'#c9ffb8',28)}else return}
  else if(i===S.slots){const c=slotCost(S.slots);if(S.money<c)return;S.money-=c;S.slots++;fanfare(1)}
@@ -774,7 +772,7 @@ function act(){if(!S||anyModal())return;
  if(phase==='luck')return lockLuck();if(phase==='power')return release();if(phase!=='idle')return;
  const c=ctx;if(!c)return;
  if(c.t==='pad')startThrow();
- else if(c.t==='eq'){if(c.i<=S.eq){training=c.i;rep()}else buyEq(c.i)}
+ else if(c.t==='eq'){training=S.eq;rep()}
  else if(c.t==='plot')plotAct(c.i);
  else if(c.t==='shop')openShop(c.k);
  else if(c.t==='portal'){const w=c.i,W_=WORLDS[w];if(w===CW)return;if(!S.worlds[w]){if(S.money<W_.cost)return;S.money-=W_.cost;S.worlds[w]=1;pop(`🔓 ${W_.e} ${W_.n} unlocked!`,'#ffe066',28)}travel(w);ctxKey='?'}}
@@ -782,7 +780,7 @@ function act(){if(!S||anyModal())return;
 /* context */
 function findCtx(){if(training!==null)return{t:'eq',i:training};
  if(Math.hypot(P.x,P.z-3)<2.3)return{t:'pad'};
- for(let i=0;i<EQ.length;i++){const[sx,sz]=eqPos(i);if(Math.hypot(P.x-sx,P.z-sz)<2.3)return{t:'eq',i}}
+ if(Math.hypot(P.x-GYM[0],P.z-GYM[1])<3.2)return{t:'eq',i:S.eq};
  for(let i=0;i<Math.min(MAXSLOTS,S.slots+1);i++){const[sx,sz]=slotPos(i);if(Math.abs(P.x-sx)<2.05&&Math.abs(P.z-sz)<2.05)return{t:'plot',i}}
  for(const sh of SHOPS)if(Math.hypot(P.x-22.5,P.z-sh.z)<2.8)return{t:'shop',k:sh.k};
  for(let w=0;w<WORLDS.length;w++){const[x,z]=portalPos(w);if(Math.abs(P.x-x)<2.6&&P.z>z-1&&P.z<z+5.5)return{t:'portal',i:w}}
@@ -797,9 +795,8 @@ function renderPanel(){if(!S||phase!=='idle')return;const c=ctx,info=$('ctxInfo'
   info.textContent=`${WORLDS[CW].e} ${WORLDS[CW].n} (+${CW*WL} world luck) · 🍀 Bonus luck +${bonusLuck()} · 💨 +${Math.round(bonusDist()*100)}% power · ${trailObj().e} ${trailObj().n} · max about ${md}m`+(nb?` · next: ${nb.e} ${nb.n} at ${nb.at}m`:'');
   b.textContent='THROW! 🌱';setHint('Pick a seed and a snack, then THROW!');return}
  body.innerHTML='';setHint('');
- if(c.t==='eq'){const E=EQ[c.i];if(c.i<=S.eq){info.textContent=`${E.e} ${E.n} · +${fmt(E.per)} strength per ${E.k==='bar'?'pull-up':'run'} · max throw about ${Math.round(maxDist(S.str))}m`;b.textContent=E.k==='bar'?'PULL UP! 💪 (hold)':'RUN! 🏃 (hold)';b.classList.add('blue')}
-  else if(c.i===S.eq+1){info.textContent=`${E.e} ${E.n}: +${fmt(E.per)} strength each time`;b.textContent=`Buy for ${cash(E.cost)}`;b.disabled=S.money<E.cost}
-  else{info.textContent=`🔒 ${E.n} · ${cash(E.cost)}`;b.textContent='Buy the ones before it first';b.disabled=true}return}
+ if(c.t==='eq'){const E=EQ[S.eq],N=EQ[S.eq+1];info.textContent=`${E.e} ${E.n} · +${fmt(E.per)} strength per pull-up · max throw about ${Math.round(maxDist(S.str))}m`;b.textContent='PULL UP! 💪 (hold)';b.classList.add('blue');
+  body.innerHTML=N?`<button class="buy" data-upgeq="1" style="width:100%" ${S.money<N.cost?'disabled':''}>⬆️ Upgrade to ${N.e} ${N.n} (+${fmt(N.per)} each) · ${cash(N.cost)}</button>`:'<div class="empty-note">🌌 Your bar is fully upgraded!</div>';return}
  if(c.t==='plot'){body.innerHTML=bagHTML();if(c.i<S.slots){const p=S.garden[c.i];if(p){info.textContent=`🏡 ${RAR[p.r].n} ${SPECIES[plantSp(p)].n} earning ${cash(plantRate(p))}/s`;b.textContent='🎒 Pick it up'}else if(S.held>=0&&S.bag[S.held]){const h=S.bag[S.held];info.textContent='🏡 Empty spot';b.textContent=`🌱 Plant ${SPECIES[plantSp(h)].n}`}else{info.textContent='🏡 Empty spot. Hold a plant from your backpack to plant it here.';b.hidden=true}}
   else{const cc=slotCost(S.slots);info.textContent='🔒 Locked garden spot';b.textContent=`Unlock for ${cash(cc)}`;b.disabled=S.money<cc}return}
  if(c.t==='portal'){const W_=WORLDS[c.i];if(c.i===CW){info.textContent=`${W_.e} You are in ${W_.n}`;b.hidden=true}else if(S.worlds[c.i]){info.textContent=`${W_.e} ${W_.n}: ${W_.zones.length} zones, +${c.i*WL} world luck`;b.textContent=`🌀 Travel to ${W_.n}`}else{info.textContent=`🔒 ${W_.e} ${W_.n}: ${W_.zones.map(z=>z.e).join(' ')}`;b.textContent=`Unlock for ${cash(W_.cost)}`;b.disabled=S.money<W_.cost}return}
@@ -830,9 +827,8 @@ function update(dt){
  // avatar
  const A=AV.g;pullT+=dt;AV.hold.visible=phase==='idle'&&training===null;
  const reset=()=>{AV.legL.rotation.x=AV.legR.rotation.x=0};
- if(training!==null){const E=EQ[training],[sx,sz]=eqPos(training);
-  if(E.k==='bar'){const k=Math.sin(Math.PI*Math.min(1,pullT/0.28));A.position.set(sx,1.0+k*0.9,sz);A.rotation.y=Math.PI;AV.armL.rotation.x=AV.armR.rotation.x=Math.PI;reset()}
-  else{const run=pullT<0.5;A.position.set(sx,.47+(run?Math.abs(Math.sin(T*16))*0.12:0),sz+.3);A.rotation.y=0;const s=run?Math.sin(T*16)*0.9:0;AV.legL.rotation.x=s;AV.legR.rotation.x=-s;AV.armL.rotation.x=-s;AV.armR.rotation.x=s}
+ if(training!==null){const[sx,sz]=GYM;
+  {const k=Math.sin(Math.PI*Math.min(1,pullT/0.28));A.position.set(sx,1.0+k*0.9,sz);A.rotation.y=Math.PI;AV.armL.rotation.x=AV.armR.rotation.x=Math.PI;reset()}
   AV.seed.visible=false}
  else if(phase!=='idle'){A.position.set(0,0,3);A.rotation.y=0;reset();AV.armL.rotation.x=Math.sin(T*2)*0.06;let a=0;
   if(phase==='power')a=-0.3-powerVal*1.3;else if(phase==='flying'&&flight.t<0.35)a=-1.6+flight.t/0.35*4.2;else if(phase==='flying')a=2.6;else if(phase==='luck')a=-0.2;
@@ -844,7 +840,7 @@ function update(dt){
  if(phase==='flying'){const s=seedMesh.position;tP.set(s.x+3.5,s.y+4,s.z+12);tL.set(s.x,s.y-1,s.z-8)}
  else if(phase==='growing'||phase==='reveal'){const H=ph(landed.sp)*(1+landed.r*0.08),a=T*0.3,z=-landed.d,R=8+H*1.4;tP.set(Math.sin(a)*R,3+H*0.6,z+Math.cos(a)*R);tL.set(0,H*0.15,z)}
  else if(phase==='luck'||phase==='power'){tP.set(3.6,5.2,12.6);tL.set(0,2,-15)}
- else if(training!==null){const[sx,sz]=eqPos(training);tP.set(sx+5,4.6,sz+9);tL.set(sx,2.4,sz)}
+ else if(training!==null){const[sx,sz]=GYM;tP.set(sx+5,4.6,sz+9);tL.set(sx,2.4,sz)}
  else{tP.set(P.x,13,P.z+12);tL.set(P.x,1,P.z-2)}
  const k=Math.min(1,dt*(phase==='flying'?7:phase==='idle'&&training===null?6:3.2));camPos.lerp(tP,k);camLook.lerp(tL,k);camera.position.copy(camPos);camera.lookAt(camLook);
  // sky
@@ -874,11 +870,12 @@ ab.addEventListener('pointerdown',()=>{if(phase==='idle'&&ctx&&ctx.t==='eq'&&ctx
 ab.addEventListener('click',()=>{if(skipClick){skipClick=false;return}act()});
 renderer.domElement.addEventListener('pointerdown',()=>{if(phase==='luck'||phase==='power')act()});
 $('ctxBody').addEventListener('click',e=>{if(phase!=='idle')return;let b;
+ if(b=e.target.closest('[data-upgeq]')){buyEq(S.eq+1);return}
  if(b=e.target.closest('[data-sell]')){e.stopPropagation();const i=+b.dataset.sell,p=S.bag[i];S.money+=plantRate(p)*30;S.bag.splice(i,1);S.held=S.bag.length?Math.min(i,S.bag.length-1):-1;snd(1200,0.1,'triangle',0.1);pop(`+${cash(plantRate(p)*30)}`,'#c9ffb8');updateHeld();save();renderPanel();renderHud();return}
  if(b=e.target.closest('[data-hold]')){const i=+b.dataset.hold;S.held=S.held===i?-1:i;updateHeld();renderPanel();snd(700,0.06,'sine',0.08);return}
  if(b=e.target.closest('[data-seed]')){selSeed=b.dataset.seed;snd(800,0.05,'sine',0.08);renderPanel();return}
  if(b=e.target.closest('[data-food]')){selFood=b.dataset.food;snd(900,0.05,'sine',0.08);renderPanel()}});
-const TP={pad:[0,6.5],gym:[-23,1.5],garden:[0,11.5],shops:[19,20],worlds:[0,58]};
+const TP={pad:[0,6.5],gym:[-23,15],garden:[0,11.5],shops:[19,20],worlds:[0,58]};
 document.querySelectorAll('[data-tp]').forEach(b=>b.addEventListener('click',()=>{if(phase!=='idle')return;training=null;let[x,z]=TP[b.dataset.tp];if(b.dataset.tp==='worlds'){const nw=Math.min(WORLDS.length-1,Object.keys(S.worlds).length);x=portalPos(nw)[0]}P.x=x;P.z=z;P.ang=0;snd(500,0.12,'sine',0.08,300)}));
 $('revOk').addEventListener('click',collect);
 $('btnSnd').addEventListener('click',()=>{muted=!muted;$('btnSnd').textContent=muted?'🔇':'🔊'});
@@ -888,7 +885,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',
 let shopTab='seed';
 function openShop(tab){if(phase!=='idle')return;if(tab)shopTab=tab==='seed'?'seed':tab;renderShop();$('mShop').classList.add('show')}
 function renderShop(){$('shopMoney').textContent=cash(S.money);document.querySelectorAll('#shopTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===shopTab));let h='';
- if(shopTab==='gym')h='<p style="opacity:.8;margin:4px 0">Buy gym gear here or walk up to it in the 💪 Gym. Train on your best one!</p>'+EQ.map((E,i)=>{let btn;if(i<=S.eq)btn=`<button class="buy" disabled>Owned ✅</button>`;else if(i===S.eq+1)btn=`<button class="buy" data-eq="${i}" ${S.money<E.cost?'disabled':''}>${cash(E.cost)}</button>`;else btn=`<button class="buy" disabled>🔒 ${cash(E.cost)}</button>`;return`<div class="shopItem"><div class="e">${E.e}</div><div class="t"><b>${E.n}</b><small>+${fmt(E.per)} strength per ${E.k==='bar'?'pull-up':'run'}</small></div>${btn}</div>`}).join('');
+ if(shopTab==='gym')h='<p style="opacity:.8;margin:4px 0">Upgrade your pull-up bar here or at the 💪 Gym. Each upgrade gives more strength per pull-up!</p>'+EQ.map((E,i)=>{let btn;if(i<S.eq)btn=`<button class="buy" disabled>Done ✅</button>`;else if(i===S.eq)btn=`<button class="buy" disabled>Using 💪</button>`;else if(i===S.eq+1)btn=`<button class="buy" data-eq="${i}" ${S.money<E.cost?'disabled':''}>${cash(E.cost)}</button>`;else btn=`<button class="buy" disabled>🔒 ${cash(E.cost)}</button>`;return`<div class="shopItem"><div class="e">${E.e}</div><div class="t"><b>${E.n}</b><small>+${fmt(E.per)} strength per pull-up</small></div>${btn}</div>`}).join('');
  else if(shopTab==='trail')h='<p style="opacity:.8;margin:4px 0">Trails follow your seed when you throw. Equip one to get its boost.</p>'+TRAILS.map(t=>{const own=S.trails[t.id],on=S.trail===t.id;const d=[t.luck?`+${t.luck} luck`:'',t.dist?`+${Math.round(t.dist*100)}% throw power`:''].filter(Boolean).join(', ')||'Just a puff of air';let btn=on?`<button class="buy" disabled>Equipped ✅</button>`:own?`<button class="buy" data-equip="${t.id}">Equip</button>`:`<button class="buy" data-trail="${t.id}" ${S.money<t.cost?'disabled':''}>${cash(t.cost)}</button>`;return`<div class="shopItem"><div class="e">${t.e}</div><div class="t"><b>${t.n}</b><small>${d}</small></div>${btn}</div>`}).join('');
  else if(shopTab==='up')h=UPG.map(u=>{const l=S[u.id],mx=l>=u.max,c=u.cost(l),d=u.id==='charm'?`+${l} luck every throw${mx?'':` → +${l+1}`}`:`Luck line speed ${Math.round(Math.pow(0.85,l)*100)}%`;return`<div class="shopItem"><div class="e">${u.e}</div><div class="t"><b>${u.n}</b> <span style="opacity:.7">Lv ${l}${mx?' MAX':''}</span><small>${d}</small></div>${mx?'':`<button class="buy" data-up="${u.id}" ${S.money<c?'disabled':''}>${cash(c)}</button>`}</div>`}).join('')+`<div class="shopItem"><div class="e">🏡</div><div class="t"><b>Garden Spot</b> <span style="opacity:.7">${S.slots}/${MAXSLOTS}</span><small>Room for one more earning plant</small></div>${S.slots<MAXSLOTS?`<button class="buy" data-slotbuy="1" ${S.money<slotCost(S.slots)?'disabled':''}>${cash(slotCost(S.slots))}</button>`:''}</div>`;
  else{const list=shopTab==='seed'?SEEDS.slice(1):FOODS.slice(1),inv=shopTab==='seed'?S.seeds:S.foods;h=list.map(it=>`<div class="shopItem"><div class="e">${it.e}</div><div class="t"><b>${it.n}</b> <span style="opacity:.7">have ${inv[it.id]||0}</span><small>${it.d}</small></div><div class="btns"><button class="buy" data-item="${it.id}" data-q="1" ${S.money<it.cost?'disabled':''}>1 · ${cash(it.cost)}</button><button class="buy" data-item="${it.id}" data-q="5" ${S.money<it.cost*5?'disabled':''}>5 · ${cash(it.cost*5)}</button></div></div>`).join('')}
@@ -918,7 +915,7 @@ $('btnDex').addEventListener('click',()=>{if(phase!=='idle')return;dexW=CW;rende
 function renderHud(){if(!S)return;$('pName').textContent=S.name;$('money').textContent=cash(S.money);$('rate').textContent=`+${cash(RATE)}/s`;$('str').textContent=fmt(S.str);$('best').textContent=`${WORLDS[CW].e} ${curBest()}`;ctxKey='?'}
 function renderPlayers(){$('playerList').innerHTML=Object.values(DB.players).map(p=>`<button class="pBtn ${S===p?'cur':''}" data-p="${esc(p.name)}"><span class="dot" style="background:${esc(p.col)}"></span><span><b>${esc(p.name)}</b><small>💵 ${cash(p.money)} · 💪 ${fmt(p.str)} · 🌀 ${Object.keys(p.worlds||{0:1}).length}/${WORLDS.length} · 🌱 ${Object.keys(p.found).length}/${TOTAL}</small></span></button>`).join('');$('pClose').style.display=S?'':'none'}
 function choosePlayer(name){if(S)save();S=DB.players[name];DB.current=name;
- ['garden','bag'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.worlds)S.worlds={0:1};if(S.world===undefined||!S.worlds[S.world])S.world=0;if(!S.bestW)S.bestW={0:S.best||0};if(!canyonGroup||CW!==S.world)genCanyon(S.world);rebuildPortals();if(!S.trails)S.trails={none:1};if(!S.trail)S.trail='none';if(S.eq===undefined)S.eq=0;if(S.held===undefined||S.held>=S.bag.length)S.held=S.bag.length?0:-1;
+ ['garden','bag'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.eqv){const o=S.eq||0;S.eq=Math.min(EQ.length-1,o<=6?o:o-1);S.eqv=2}if(!S.worlds)S.worlds={0:1};if(S.world===undefined||!S.worlds[S.world])S.world=0;if(!S.bestW)S.bestW={0:S.best||0};if(!canyonGroup||CW!==S.world)genCanyon(S.world);rebuildPortals();if(!S.trails)S.trails={none:1};if(!S.trail)S.trail='none';if(S.eq===undefined)S.eq=0;if(S.held===undefined||S.held>=S.bag.length)S.held=S.bag.length?0:-1;
  AV.shirt.color.set(S.col);setGardenSign();rebuildGym();rebuildGarden();heldKey='x';updateHeld();
  const away=Math.min(7200,Math.max(0,(Date.now()-(S.last||Date.now()))/1000)),earned=RATE*away;
  if(earned>=1){S.money+=earned;setTimeout(()=>pop(`While you were away: +${cash(earned)} 💵`,'#c9ffb8',22),400)}
