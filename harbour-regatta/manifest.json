@@ -1,7 +1,7 @@
 {
   "name": "Harbour Regatta",
   "short_name": "Regatta",
-  "description": "Learn to sail on Evans Bay, then race Captain Gus in Swift.",
+  "description": "Learn to sail on Evans Bay, then race the Commodore in Halo.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

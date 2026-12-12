@@ -198,9 +198,9 @@ input[type=text]{font:inherit;font-size:18px;padding:12px 14px;border-radius:12p
 
 <div id="race" class="screen hidden"><div class="panel side">
   <h2>Race</h2>
-  <button class="chip on" id="grandpaToggle">Racing Captain Gus</button>
+  <button class="chip on" id="grandpaToggle">Racing the Commodore</button>
   <div id="courseList"></div>
-  <p class="muted">Beat Captain Gus in two different races to unlock Swift.</p>
+  <p class="muted">Beat the Commodore in two different races to unlock Halo.</p>
   <button class="btn ghostbtn" data-back>← Back</button>
 </div></div>
 
@@ -229,7 +229,7 @@ input[type=text]{font:inherit;font-size:18px;padding:12px 14px;border-radius:12p
   <h2>Settings</h2>
   <h3>Sails</h3><div id="setEasy"></div>
   <h3>Wind</h3><div id="setWind"></div>
-  <h3>Captain Gus</h3><div id="setGrandpa"></div>
+  <h3>The Commodore</h3><div id="setGrandpa"></div>
   <h3>Laylines</h3><div id="setLines"></div><p class="small" style="margin-top:2px">Green and red lines show the angles that just reach an upwind or downwind buoy. The dashed yellow line is a bearing guide to the next mark (or its rounding gate nearby), not a prescribed sailing route.</p>
   <h3>Camera</h3><div id="setCam"></div>
   <h3>Sound</h3><div id="setSound"></div>
@@ -293,7 +293,7 @@ const BOAT_SPECS = {
     jib: false, rig: 'sprit', easyHeel: 28
   },
   halo: {
-    id: 'halo', name: 'Swift', blurb: 'Captain Gus\'s 29-footer. Heavy, powerful and fast in a breeze.',
+    id: 'halo', name: 'Halo', blurb: 'The Commodore\'s Whiting 29. Heavy, powerful and fast in a breeze.',
     length: 6.5, mass: 16, sailArea: 1.75, c1: 0.75, c2: 0.9, latK: 70, heelK: 0.39,
     turnK: 1.05, turnBase: 0.22, capsize: 68, knockdown: true, helmK: 0.005, inertiaYaw: 7,
     jib: true, rig: 'masthead', easyHeel: 30, spinnaker: true
@@ -1123,7 +1123,7 @@ function updateSail(s, A, B, C, D, side, depth, luff, t, phase) {
 function haloFoil(h,rootChord,tipChord,sweep,thick){const v=[];for(const [y,c,z,w] of [[h/2,rootChord,0,thick],[-h/2,tipChord,sweep,thick*.55]])for(const [x,q] of [[0,-.5],[w,-.20],[w*.55,.28],[0,.5],[-w*.55,.28],[-w,-.20]])v.push(x,y,z+q*c);const idx=[];for(let j=0;j<6;j++){const k=(j+1)%6;idx.push(j,k,j+6,k,k+6,j+6);}for(let j=1;j<5;j++)idx.push(0,j+1,j,6,6+j,7+j);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();return g;}
 function cyl(r1, r2, h, mat, seg) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg || 8), mat); return m; }
 
-const HALO_LOOK = { hull: '#f6f6f2', stripe: '#f6f6f2', bottom: '#717780', sail: '#f7f7f4', accent: '#f7f7f4', pattern: 'plain', number: '4210', numberColor: '#111a2c' };
+const HALO_LOOK = { hull: '#f6f6f2', stripe: '#f6f6f2', bottom: '#717780', sail: '#f7f7f4', accent: '#f7f7f4', pattern: 'plain', number: '5155', numberColor: '#111a2c' };
 const DEFAULT_LOOK = { hull: '#d62828', stripe: '#ffffff', sail: '#ffffff', accent: '#1d3557', pattern: 'stripes', number: '7' };
 
 const REAL_LENGTH = {rc:2.9, opti:2.3, halo:29*0.3048};
@@ -1146,7 +1146,7 @@ function createBoat(type, look, opts) {
   const hull = new THREE.Mesh(geoms.hull, hullMats); tilt.add(hull);
   const artH = (look.art || {});
   let disposed=false;
-  { // use the same continuous painted hull surface for all boats, including Swift
+  { // use the same continuous painted hull surface for all boats, including Halo
 
     function paintSide(key) {
       const cv=document.createElement('canvas'); cv.width=1024; cv.height=256;
@@ -1164,7 +1164,7 @@ function createBoat(type, look, opts) {
   const deckCol = type === 'halo' ? '#e9e5da' : type === 'opti' ? '#f1efe8' : new THREE.Color(look.hull).lerp(new THREE.Color('#ffffff'), 0.55).getStyle();
   const deckMat = mk({ color: deckCol, roughness: 0.8, side: THREE.DoubleSide });
   const deck = new THREE.Mesh(geoms.deck, deckMat); tilt.add(deck);
-  // Swift's recessed cockpit has no deck triangles over its opening. Stamp the
+  // Halo's recessed cockpit has no deck triangles over its opening. Stamp the
   // complete sheer outline into the water stencil, without drawing a visible lid.
   if (type === 'halo' && !ghost) {
     const verts = [];
@@ -1357,11 +1357,11 @@ function createBoat(type, look, opts) {
         dec.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; tilt.add(dec);
       }
     };
-    decal('SWIFT', 1.0, 0.25, 'bold 58px Arial Black, Arial, sans-serif', 0.68, 0.12);
-    decal('4210', 0.55, 0.14, 'bold 50px Arial, sans-serif', 0.2, 0.2);
+    decal('HALO.', 1.0, 0.25, 'bold 58px Arial Black, Arial, sans-serif', 0.68, 0.12);
+    decal('5155', 0.55, 0.14, 'bold 50px Arial, sans-serif', 0.2, 0.2);
     { // transom name and stern lifebuoys (from the turnaround sheet)
       const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c2 = cv.getContext('2d');
-      c2.fillStyle = '#111a2c'; c2.font = 'bold 54px Arial Black, Arial, sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText('SWIFT', 128, 34);
+      c2.fillStyle = '#111a2c'; c2.font = 'bold 54px Arial Black, Arial, sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText('HALO.', 128, 34);
       const tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding;
       const tr = geoms.sec[30];
       const nm = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.24), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }));
@@ -1641,9 +1641,9 @@ const LESSONS = [
     keys: 'Pull the sail in with ↑ (or W), let it out with ↓ (or S).', touch: 'Use your left thumb on the sail slider: up lets out, down pulls in.' },
   { id: 'l6', name: '6. Rounding buoys', start: { x: -200, z: 300 }, marks: [{ x: 80, z: 380 }, { x: 60, z: 200 }], finish: { x: -200, z: 300 }, auto: true, gust: 0.3, shift: 0, rounding: true,
     intro: 'In a real race the course specifies which side to leave each buoy on. In Harbour Regatta you can round in either direction. Reach the orange gate on the far side of each buoy. Either direction counts, and the next mark activates immediately.' },
-  {id:'l7',name:'7. Port and starboard',start:{x:-45,z:320},heading:45,marks:[{x:80,z:195}],auto:true,gust:0,shift:0,traffic:'cross',intro:'Wind on your left means port tack. Wind on your right means starboard tack. You start on port. Captain Gus approaches on starboard: steer behind him and keep clear. Both boats must avoid contact.'},
-  {id:'l8',name:'8. Windward and leeward',start:{x:-100,z:220},heading:90,marks:[{x:130,z:220}],auto:true,gust:0,shift:0,traffic:'overlap',intro:'On the same tack, an overlapped windward boat must keep clear of the leeward boat. A boat clear astern must keep clear of the boat ahead. Watch the coaching panel and give Captain Gus space.'},
-  {id:'l9',name:'9. Room at the mark',start:{x:-100,z:300},heading:90,marks:[{x:30,z:300},{x:30,z:410}],auto:true,gust:0,shift:0,rounding:true,traffic:'mark',intro:'At a mark, an inside overlapped boat may be entitled to room to round. This exercise uses a simplified same-tack rule at a three-hull-length zone. Keep clear of Captain Gus and leave space to round. Mark room is not unconditional right of way.'}
+  {id:'l7',name:'7. Port and starboard',start:{x:-45,z:320},heading:45,marks:[{x:80,z:195}],auto:true,gust:0,shift:0,traffic:'cross',intro:'Wind on your left means port tack. Wind on your right means starboard tack. You start on port. The Commodore approaches on starboard: steer behind him and keep clear. Both boats must avoid contact.'},
+  {id:'l8',name:'8. Windward and leeward',start:{x:-100,z:220},heading:90,marks:[{x:130,z:220}],auto:true,gust:0,shift:0,traffic:'overlap',intro:'On the same tack, an overlapped windward boat must keep clear of the leeward boat. A boat clear astern must keep clear of the boat ahead. Watch the coaching panel and give the Commodore space.'},
+  {id:'l9',name:'9. Room at the mark',start:{x:-100,z:300},heading:90,marks:[{x:30,z:300},{x:30,z:410}],auto:true,gust:0,shift:0,rounding:true,traffic:'mark',intro:'At a mark, an inside overlapped boat may be entitled to room to round. This exercise uses a simplified same-tack rule at a three-hull-length zone. Keep clear of the Commodore and leave space to round. Mark room is not unconditional right of way.'}
 ];
 const markGroup = new THREE.Group(); scene.add(markGroup);
 const buoyGeo = new THREE.CylinderGeometry(0.9, 1.5, 3.2, 14); buoyGeo.translate(0, 1.1, 0);
@@ -1943,7 +1943,7 @@ function startSession(mode, cfg) {
     ai.st.u = grid.speed;
     const skill = { relaxed: 0.72, keen: 0.83, pro: 0.97 }[set.grandpa] || 0.72;
     ai.power = skill * skill * ({ rc: 0.72, opti: 0.45, halo: 1 }[type] || 0.72);
-    ai.label = makeLabel('Captain Gus', '#ffd166'); scene.add(ai.label);
+    ai.label = makeLabel('The Commodore', '#ffd166'); scene.add(ai.label);
     S.ai = ai;
   }
   if(mode==='lesson' && cfg.lesson.traffic){
@@ -1951,7 +1951,7 @@ function startSession(mode, cfg) {
     const ax=kind==='cross'?45:kind==='overlap'?x+2:x+3;
     const az=kind==='cross'?z:kind==='overlap'?z+12:z+12;
     const ai=makeSailor('halo',HALO_LOOK,ax,az,kind==='cross'?-45:h);
-    ai.st.u=kind==='cross'?3.4:2.5; ai.power=.65; ai.label=makeLabel('Captain Gus','#ffd166');scene.add(ai.label);S.ai=ai;
+    ai.st.u=kind==='cross'?3.4:2.5; ai.power=.65; ai.label=makeLabel('The Commodore','#ffd166');scene.add(ai.label);S.ai=ai;
     ai.practiceTarget=kind==='cross'?{x:-130,z:145}:kind==='overlap'?{x:170,z:az}:null;
     if(kind==='cross')me.st.u=3.4;
   }
@@ -1980,7 +1980,7 @@ function startSession(mode, cfg) {
     const L = cfg.lesson;
     showCourseMap(course, L.name, '<p>' + L.intro + '</p>' + ((IS_TOUCH ? L.touch : L.keys) ? '<p><b>' + (IS_TOUCH ? L.touch : L.keys) + '</b></p>' : ''), 'Let\'s go');
   }
-  if (mode === 'race') showCourseMap(course, course.name, '<p class="muted">' + course.desc + (cfg.grandpa ? ' Captain Gus is racing on Swift.' : '') + '</p>', 'Start rolling countdown');
+  if (mode === 'race') showCourseMap(course, course.name, '<p class="muted">' + course.desc + (cfg.grandpa ? ' The Commodore is racing on Halo.' : '') + '</p>', 'Start rolling countdown');
   if (mode === 'free') toast(IS_TOUCH ? 'Free sail! Explore the bay.' : 'Free sail! Arrow keys to steer, C to change camera.', 4);
   audioStart();
 }
@@ -2034,7 +2034,7 @@ function trafficCoach(dt){
  const k=cs.on?1.3:1;
  if(c.d<safe*k&&c.now<Math.max(70,safe*4)*k){cs.on=true;cs.offT=0;}
  else if(cs.on){cs.offT+=dt;if(cs.offT>1.2)cs.on=false;}
- // A rule change must persist briefly before the message (and Captain Gus's response) changes.
+ // A rule change must persist briefly before the message (and the Commodore's response) changes.
  const key=rule.yield+'|'+rule.rule;
  if(!cs.rule||!cs.on){cs.rule=rule;cs.key=key;cs.pend=0;}
  else if(key!==cs.key){cs.pend+=dt;if(cs.pend>0.8){cs.rule=rule;cs.key=key;cs.pend=0;}}
@@ -2042,7 +2042,7 @@ function trafficCoach(dt){
  const r=cs.rule;
  let text='',colour='';
  if(cs.on){colour=r.yield==='a'?'#ffd18a':'#b8f5e1';text=(r.yield==='a'?'KEEP CLEAR · ':r.yield==='b'?'GRANDPA GIVE WAY · ':'WATCH OUT · ')+r.rule+'. '+(r.yield==='a'?'Leave room; steer clear.':'Avoid contact.');}
- else if(S.cfg.lesson?.traffic){colour='#d3e8f4';text='Watch Captain Gus · anticipate the crossing and leave room.';}
+ else if(S.cfg.lesson?.traffic){colour='#d3e8f4';text='Watch the Commodore · anticipate the crossing and leave room.';}
  if(text){if(cs.text!==text){el.textContent=text;el.style.color=colour;cs.text=text;}el.classList.remove('hidden');}
  else{el.classList.add('hidden');cs.text='';}
  return {risk:cs.on,rule:r,safe};
@@ -2283,7 +2283,7 @@ function drawMini() {
   }
   const dot=(s,col)=>{if(!s)return;const [x,y]=xy(s.st.x,s.st.z);c.save();c.translate(x,y);c.rotate(s.st.h);c.fillStyle=col;c.strokeStyle='#10283c';c.lineWidth=1.5;c.beginPath();c.moveTo(0,-9);c.lineTo(5,6);c.lineTo(0,3);c.lineTo(-5,6);c.closePath();c.fill();c.stroke();c.restore();};
   if(S.ghost?.boat.root.visible)dot(S.ghost,'rgba(189,224,254,.5)');dot(S.ai,'#ffd166');dot(S.me,'#fff');
-  c.fillStyle='#fff';c.font='bold 10px system-ui';c.textAlign='left';c.textBaseline='alphabetic';c.fillText('N ↑',10,14);c.fillStyle='#a4e4ff';c.fillText('WIND',W-53,40);c.fillStyle='#fff';c.fillText('● You',10,H-8);c.fillStyle='#ffd166';if(S.ai)c.fillText('● Captain Gus',65,H-8);
+  c.fillStyle='#fff';c.font='bold 10px system-ui';c.textAlign='left';c.textBaseline='alphabetic';c.fillText('N ↑',10,14);c.fillStyle='#a4e4ff';c.fillText('WIND',W-53,40);c.fillStyle='#fff';c.fillText('● You',10,H-8);c.fillStyle='#ffd166';if(S.ai)c.fillText('● the Commodore',65,H-8);
   c.save();c.translate(W-20,20);c.rotate(Wind.from);c.strokeStyle='#a4e4ff';c.lineWidth=2;c.beginPath();c.moveTo(0,-10);c.lineTo(0,10);c.moveTo(-4,5);c.lineTo(0,10);c.lineTo(4,5);c.stroke();c.restore();
 }
 function drawDial(info) {
@@ -2547,7 +2547,7 @@ function renderMenu() {
     const b = document.createElement('button'); b.className = 'chip' + (p.boat === t ? ' on' : '') + (locked ? ' locked' : '');
     b.innerHTML = (locked ? '🔒 ' : '') + BOAT_SPECS[t].name;
     b.title = BOAT_SPECS[t].blurb;
-    b.onclick = () => { if (locked) { toastMenu('Beat Captain Gus in 2 different races to unlock Swift!'); return; } p.boat = t; persist(); renderMenu(); ensureMenuBoat(); };
+    b.onclick = () => { if (locked) { toastMenu('Beat the Commodore in 2 different races to unlock Halo!'); return; } p.boat = t; persist(); renderMenu(); ensureMenuBoat(); };
     bp.appendChild(b);
   }
   $('boatBlurb').textContent = BOAT_SPECS[p.boat].blurb;
@@ -2570,13 +2570,13 @@ function renderRace() {
     const b = document.createElement('button'); b.className = 'row';
     const best = p.best[C.id + '|' + p.boat];
     const g = save.ghosts[C.id];
-    b.innerHTML = '<b>' + C.name + '</b>' + (p.wins[C.id] ? ' <span class="tick" title="Beat Captain Gus">🏆</span>' : '') + '<br><span class="muted">' + C.desc + '</span>' +
+    b.innerHTML = '<b>' + C.name + '</b>' + (p.wins[C.id] ? ' <span class="tick" title="Beat the Commodore">🏆</span>' : '') + '<br><span class="muted">' + C.desc + '</span>' +
       '<br><span class="small">' + (best ? 'Your best (' + BOAT_SPECS[p.boat].name + '): ' + fmtTime(best) : 'No time yet') + (g ? ' · Record: ' + escapeHtml(g.player) + ' ' + fmtTime(g.time) : '') + '</span>';
     b.onclick = () => startSession('race', { course: C, grandpa: raceGrandpa });
     list.appendChild(b);
   });
   $('grandpaToggle').classList.toggle('on', raceGrandpa);
-  $('grandpaToggle').textContent = raceGrandpa ? 'Racing Captain Gus on Swift: ON' : 'Racing Captain Gus on Swift: OFF';
+  $('grandpaToggle').textContent = raceGrandpa ? 'Racing the Commodore on Halo: ON' : 'Racing the Commodore on Halo: OFF';
 }
 function renderSettings() {
   const s = save.settings;
@@ -2616,8 +2616,8 @@ function renderYard() {
  const tabs=$('yardTabs');tabs.innerHTML='';
  for(const t of ['opti','rc','halo']) {const b=document.createElement('button');b.className='chip'+(yardType===t?' on':'');b.textContent=BOAT_SPECS[t].name;b.onclick=()=>{yardType=t;resetYardView();renderYard();};tabs.appendChild(b);}
  const fixed=yardType==='halo';$('yardEdit').classList.remove('hidden');$('haloColours').classList.toggle('hidden',!fixed);
- $('yardInfo').textContent=({opti:'Optimist · 2.30 m',rc:'Starling · 2.90 m',halo:'Swift · 8.84 m (29 ft) · Custom livery · reset anytime'})[yardType]+(fixed&&!haloUnlocked(p)?' · Locked for racing':'');
- const select=$('yardSelect');select.disabled=fixed&&!haloUnlocked(p);select.textContent=select.disabled?'Unlock Swift by winning two races':p.boat===yardType?'Sail this boat (selected)':'Select '+BOAT_SPECS[yardType].name;
+ $('yardInfo').textContent=({opti:'Optimist · 2.30 m',rc:'Starling · 2.90 m',halo:'Halo · 8.84 m (29 ft) · Custom livery · reset anytime'})[yardType]+(fixed&&!haloUnlocked(p)?' · Locked for racing':'');
+ const select=$('yardSelect');select.disabled=fixed&&!haloUnlocked(p);select.textContent=select.disabled?'Unlock Halo by winning two races':p.boat===yardType?'Sail this boat (selected)':'Select '+BOAT_SPECS[yardType].name;
  select.onclick=()=>{if(select.disabled)return;p.boat=yardType;saveYard();renderMenu();showScreen('menu');};
 
  const lk=yardLook(p,yardType);lk.art=lk.art||{};
@@ -2631,7 +2631,7 @@ function renderYard() {
  const tpl=document.createElement('button');tpl.className='chip';tpl.textContent='Template ↓';tpl.onclick=()=>downloadYardTemplate(key,lk);row.append(tpl);
  if(lk.art[key]){const x=document.createElement('button');x.className='chip';x.textContent='Remove';x.onclick=()=>{delete lk.art[key];saveYard();renderYard();};row.append(x);}ya.appendChild(row);}
  const num=$('yNumber');num.value=lk.number||'';num.oninput=()=>{lk.number=num.value.replace(/[^0-9A-Za-z]/g,'').slice(0,4);num.value=lk.number;saveYard();ensureMenuBoat();};
- $('yardReset').textContent=fixed?'Restore original Swift design':'Reset this boat’s design';$('yardReset').onclick=()=>{if(confirm('Reset the '+BOAT_SPECS[yardType].name+' colours, patterns and artwork?')){p.looks[yardType]=defaultYardLook(p,yardType);saveYard();renderYard();}};
+ $('yardReset').textContent=fixed?'Restore original Halo design':'Reset this boat’s design';$('yardReset').onclick=()=>{if(confirm('Reset the '+BOAT_SPECS[yardType].name+' colours, patterns and artwork?')){p.looks[yardType]=defaultYardLook(p,yardType);saveYard();renderYard();}};
  ensureMenuBoat();
 }
 function importArt(file,key,lk){
@@ -2722,7 +2722,7 @@ function captureReview(){
 }
 function raceReview(results){
  const rows=S.review.slice(), course=S.course; if(!rows.length)return;
- showCard('Race replay', '<canvas id="reviewMap" width="640" height="400" style="width:100%;height:auto;background:#173e55;border-radius:8px"></canvas><div style="display:flex;gap:8px;align-items:center"><button id="reviewPlay">Play</button><input id="reviewSeek" type="range" min="0" max="'+(rows.length-1)+'" value="'+(rows.length-1)+'" style="flex:1;min-width:0"></div><p id="reviewInfo"></p><small>White: you · Gold: Captain Gus · Dashed: course</small>', 'Race again',restart,'Results',results);
+ showCard('Race replay', '<canvas id="reviewMap" width="640" height="400" style="width:100%;height:auto;background:#173e55;border-radius:8px"></canvas><div style="display:flex;gap:8px;align-items:center"><button id="reviewPlay">Play</button><input id="reviewSeek" type="range" min="0" max="'+(rows.length-1)+'" value="'+(rows.length-1)+'" style="flex:1;min-width:0"></div><p id="reviewInfo"></p><small>White: you · Gold: the Commodore · Dashed: course</small>', 'Race again',restart,'Results',results);
  const cv=$('reviewMap'),ctx=cv.getContext('2d'),seek=$('reviewSeek'),play=$('reviewPlay');
  const pts=[course.start,...course.marks,course.finish].filter(Boolean);const all=pts.map(p=>[p.x,p.z]).concat(rows.flatMap(r=>[r.me,r.ai].filter(Boolean)));
  const xs=all.map(p=>p[0]),zs=all.map(p=>p[1]);let x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);const k=Math.min(570/Math.max(1,x1-x0),330/Math.max(1,z1-z0));const xy=p=>[320+(p[0]-(x0+x1)/2)*k,200+(p[1]-(z0+z1)/2)*k];
@@ -2732,14 +2732,14 @@ function raceReview(results){
  path(pts.map(p=>[p.x,p.z]),'#819eac',[7,6]);pts.forEach((p,j)=>{const q=xy([p.x,p.z]);ctx.fillStyle='#ffb45b';ctx.beginPath();ctx.arc(...q,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='white';ctx.font='13px sans-serif';ctx.fillText(j===0?'START':j===pts.length-1?'FINISH':String(j),q[0]+8,q[1]-8);});
  for(const [key,col] of [['me','#ffffff'],['ai','#ffd166']]){const a=rows.slice(0,i+1).map(r=>r[key]).filter(Boolean);if(!a.length)continue;path(a,col,[]);const q=xy(a[a.length-1]);ctx.fillStyle=col;ctx.beginPath();ctx.arc(...q,5,0,Math.PI*2);ctx.fill();}
  ctx.strokeStyle='#a4e4ff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(42,42);ctx.lineTo(42-Math.sin(r.wind)*25,42+Math.cos(r.wind)*25);ctx.stroke();ctx.fillStyle='#a4e4ff';ctx.fillText('WIND',12,16);
- $('reviewInfo').textContent=fmtTime(r.t)+' · You '+r.me[3].toFixed(1)+' kn'+(r.ai?' · Captain Gus '+r.ai[3].toFixed(1)+' kn':'');}
+ $('reviewInfo').textContent=fmtTime(r.t)+' · You '+r.me[3].toFixed(1)+' kn'+(r.ai?' · the Commodore '+r.ai[3].toFixed(1)+' kn':'');}
  seek.oninput=draw;play.onclick=()=>{playing=!playing;play.textContent=playing?'Pause':'Play';if(playing&&+seek.value===rows.length-1)seek.value=0;};let last=0;function tick(t){if(!cv.isConnected||$('card').classList.contains('hidden'))return;if(playing&&t-last>100){last=t;seek.value=Math.min(rows.length-1,+seek.value+1);draw();if(+seek.value===rows.length-1){playing=false;play.textContent='Play';}}requestAnimationFrame(tick);}draw();requestAnimationFrame(tick);
 }
 function finish(s, isMe) {
   if(isMe&&S.mode==='race'){captureReview();const st=s.st;S.rec.push([st.x,st.z,st.h,st.heel,st.boomVis,st.spinAmt||0]);}
   s.done = true; s.finishT = S.mode === 'race' ? S.raceT : S.t;
   if (isMe) updateMarkHud();
-  if (!isMe) { s.exitHeading = s.st.h; if (!S.me.done) toast('Captain Gus has finished!', 2); return; }
+  if (!isMe) { s.exitHeading = s.st.h; if (!S.me.done) toast('The Commodore has finished!', 2); return; }
   sfx('horn');
   const p = player();
   setTimeout(() => {
@@ -2747,7 +2747,7 @@ function finish(s, isMe) {
     if (S.mode === 'lesson') {
       p.lessons[S.cfg.lesson.id] = true; persist();
       const i = LESSONS.indexOf(S.cfg.lesson); const next = LESSONS[i + 1];
-      showCard('Lesson complete! ⛵', 'Time: ' + fmtTime(s.finishT) + (next ? '<br><br>Up next: ' + next.name : '<br><br>You\'ve finished Sailing School. Time to race Captain Gus!'),
+      showCard('Lesson complete! ⛵', 'Time: ' + fmtTime(s.finishT) + (next ? '<br><br>Up next: ' + next.name : '<br><br>You\'ve finished Sailing School. Time to race the Commodore!'),
         next ? 'Next lesson' : 'Go racing', () => { if (next) startSession('lesson', { lesson: next }); else { endSession(); renderRace(); showScreen('race'); } }, 'Menu', quitToMenu);
       return;
     }
@@ -2765,10 +2765,10 @@ function finish(s, isMe) {
       const hadHalo = haloUnlocked(p);
       if (!S.ai.done || S.ai.finishT > s.finishT) {
         const gap = S.ai.done ? (S.ai.finishT - s.finishT) : null;
-        html += '<p class="win">You beat Captain Gus' + (gap ? ' by ' + gap.toFixed(1) + 's' : '') + '! 🏆</p>';
+        html += '<p class="win">You beat the Commodore' + (gap ? ' by ' + gap.toFixed(1) + 's' : '') + '! 🏆</p>';
         p.wins[S.course.id] = true;
-        if (!hadHalo && haloUnlocked(p)) html += '<p class="win">🔓 Swift unlocked! Captain Gus says you can take her out.</p>';
-      } else html += '<p>Captain Gus won by ' + (s.finishT - S.ai.finishT).toFixed(1) + 's. Have another go!</p>';
+        if (!hadHalo && haloUnlocked(p)) html += '<p class="win">🔓 Halo unlocked! The Commodore says you can take her out.</p>';
+      } else html += '<p>The Commodore won by ' + (s.finishT - S.ai.finishT).toFixed(1) + 's. Have another go!</p>';
     }
     persist();
     const results=()=>{showCard(S.course.name, html+'<p><button id="openReview">Race replay</button></p>', 'Race again', restart, 'Menu', quitToMenu);$('openReview').onclick=()=>raceReview(results);};results();
