@@ -351,15 +351,14 @@ const UPG=[
  {id:'steady',n:'Steady Hand',e:'✋',max:6,cost:l=>Math.round(80*Math.pow(2.1,l))}];
 const SHOPS=[{k:'seed',n:'Seed Shop',e:'🌰',z:8,c:'#3ccf4e'},{k:'trail',n:'Trail Shop',e:'✨',z:20,c:'#a06bff'},{k:'up',n:'Boost Shop',e:'⭐',z:32,c:'#ffc531'}];
 const MAXSLOTS=24,slotCost=n=>Math.round(150*Math.pow(1.7,n-6));
-const PCOLS={Max:'#3a7bff',Izzy:'#ff5fa8',Dad:'#2bb673',Mum:'#ff9f1a'};
+const PCOLS=['#3a7bff','#ff5fa8','#2bb673','#ff9f1a','#a05cff','#ff5a4e'];
 const TOTAL=WORLDS.reduce((a,X)=>a+X.zones.length*2*RAR.length,0);
 
 /* ================= SAVE ================= */
 const KEY='seedfling3d_v2';
-function newSave(n){return{name:n,col:PCOLS[n]||'#'+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0'),money:0,str:0,eq:0,charm:0,steady:0,slots:6,eqv:2,wsv:1,ws:{},world:0,worlds:{0:1},bestW:{0:0},seeds:{},foods:{},trails:{none:1},trail:'none',found:{},garden:[],bag:[],held:-1,best:0,throws:0,last:Date.now()}}
+function newSave(n){return{name:n,col:PCOLS[(DB&&DB.players?Object.keys(DB.players).length:0)%PCOLS.length],money:0,str:0,eq:0,charm:0,steady:0,slots:6,eqv:2,wsv:1,ws:{},world:0,worlds:{0:1},bestW:{0:0},seeds:{},foods:{},trails:{none:1},trail:'none',found:{},garden:[],bag:[],held:-1,best:0,throws:0,last:Date.now()}}
 let DB=null;try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!DB||!DB.players){DB={players:{},current:null};let old=null;try{old=JSON.parse(localStorage.getItem('seedfling3d_v1'))}catch(e){}
- ['Max','Izzy','Dad','Mum'].forEach(n=>DB.players[n]=newSave(n));
  if(old&&old.players){const map=[0,1,3,5,8,10,12];Object.values(old.players).forEach(o=>{const p=newSave(o.name);['money','str','charm','steady','slots','seeds','foods','found','best','throws','col'].forEach(k=>{if(o[k]!==undefined)p[k]=o[k]});p.eq=map[o.bar||0]||0;p.bag=(o.garden||[]).filter(Boolean).concat(o.bag||[]);DB.players[o.name]=p});DB.current=old.current}}
 let S=DB.current&&DB.players[DB.current]?DB.players[DB.current]:null;
 function save(){if(S)S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}

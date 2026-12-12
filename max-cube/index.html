@@ -1415,17 +1415,10 @@ const hexSeed = n => '0x' + n.toString(16).padStart(8, '0');
 
 // ============================================================
 // Players and saved progress (localStorage; every read and write guarded)
-// save = { player, players: { MAX: { difficulty, progress: { [d]: { current, best: { [l]: stars } } },
+// save = { player, players: { NAME: { difficulty, progress: { [d]: { current, best: { [l]: stars } } },
 //                                   resume: { d, l, removed: [arrow ids], stars } } } }
 // ============================================================
-const PLAYERS = [
-  { name: 'MAX',     colour: '#ffc21a' },
-  { name: 'IZZY',    colour: '#ff8fb1' },
-  { name: 'DAD',     colour: '#5cc8b4' },
-  { name: 'MUM',     colour: '#a99bff' },
-  { name: 'ABU',     colour: '#ff9a4d' },
-  { name: 'GRANDPA', colour: '#7fb8ff' },
-];
+const PALETTE = ['#ffc21a', '#ff8fb1', '#5cc8b4', '#a99bff', '#ff9a4d', '#7fb8ff'];
 const SAVE_KEY = 'maxcube.save.v1';
 const save = (() => {
   try {
@@ -1434,7 +1427,12 @@ const save = (() => {
   } catch {}
   return { player: null, players: {} };
 })();
-// someone who's no longer on the list (e.g. TUCKER) gets asked who's playing again
+// Players are added on each device; nothing is built in. Anyone with saved progress is on the list.
+const PLAYERS = Object.keys(save.players).map((name, i) => ({ name, colour: PALETTE[i % PALETTE.length] }));
+const cleanName = n => String(n || '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim().slice(0, 10);
+function addPlayer(name) {
+  if (!PLAYERS.some(p => p.name === name)) PLAYERS.push({ name, colour: PALETTE[PLAYERS.length % PALETTE.length] });
+}
 if (save.player && !PLAYERS.some(p => p.name === save.player)) save.player = null;
 const guest = { difficulty: 1, progress: {}, resume: null };   // used until someone picks a player; never saved
 
@@ -2008,14 +2006,20 @@ function openPicker() {
     }
     return `<button class="player-btn${name === save.player ? ' current' : ''}" data-name="${name}">
       <span class="dot" style="background:${colour}">${name[0]}</span><span>${name}<small>${note}</small></span></button>`;
-  }).join('');
+  }).join('') + `<button class="player-btn" data-add="1">
+      <span class="dot" style="background:#3a4350">+</span><span>New player<small>Add your name</small></span></button>`;
   pickerEl.hidden = false;
 }
 document.getElementById('players').addEventListener('click', e => {
   const b = e.target.closest('.player-btn');
   if (!b) return;
   Sound.unlock();
-  save.player = b.dataset.name;
+  if (b.dataset.add) {
+    const n = cleanName(prompt('New player name?'));
+    if (!n) return;
+    addPlayer(n);
+    save.player = n;
+  } else save.player = b.dataset.name;
   profile();          // make sure they have a profile
   writeSave();
   pickerEl.hidden = true;

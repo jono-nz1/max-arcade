@@ -568,12 +568,12 @@ table.fast tr:last-child td { border-bottom: 0; }
       <button class="btn primary" id="playBtn">Play</button>
       <button class="daily" id="dailyBtn">
         <div class="daily-cal"><span id="dMon">OCT</span><b id="dDay">24</b></div>
-        <div class="daily-txt"><b>Daily puzzle</b><small id="dSub">Same board for the whole family</small></div>
+        <div class="daily-txt"><b>Daily puzzle</b><small id="dSub">Same board for everyone</small></div>
         <span class="chip new" id="dChip">New</span>
       </button>
       <button class="daily weekly" id="weeklyBtn">
         <div class="trophy"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6 H34 V18 A10 10 0 0 1 14 18 Z" fill="#F5C542" stroke="#9C6514" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 10 H7 Q7 22 16 22 M34 10 H41 Q41 22 32 22" fill="none" stroke="#9C6514" stroke-width="2.4" stroke-linecap="round"/><path d="M21 28 H27 L28 35 H20 Z" fill="#F5C542" stroke="#9C6514" stroke-width="2.2" stroke-linejoin="round"/><rect x="14" y="35" width="20" height="7" rx="2" fill="#A87552" stroke="#6B4A32" stroke-width="2"/><path d="M19 11 Q19 18 23 20" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/></svg></div>
-        <div class="daily-txt"><b>Weekly challenge</b><small id="wSub">A tricky 9 × 9 for the whole family</small></div>
+        <div class="daily-txt"><b>Weekly challenge</b><small id="wSub">A tricky 9 × 9 for everyone</small></div>
         <span class="chip new" id="wChip">New</span>
       </button>
       <div class="home-row">
@@ -584,7 +584,7 @@ table.fast tr:last-child td { border-bottom: 0; }
       </div>
     </div>
     <div class="spacer"></div>
-    <div class="ver" id="ver">Tucker Arcade · v1.26</div>
+    <div class="ver" id="ver">Nibbledoku · v1.27</div>
   </section>
 
   <!-- GAME -->
@@ -674,7 +674,7 @@ table.fast tr:last-child td { border-bottom: 0; }
       <div class="setting tut-row"><div class="tut-cat" id="tutCat"></div><div style="flex:1;min-width:0"><b>Tutorial</b><small>Learn the rules in a minute on a tiny board.</small></div><button class="btn primary" id="tutBtn" style="padding:10px 14px;font-size:15px">Start</button></div>
     </div>
     <div class="list" id="settingList"></div>
-    <h3 class="section-h" id="guestHead" hidden>Friends on this phone</h3>
+    <h3 class="section-h" id="guestHead" hidden><span class="fr-word">Friends</span> on this phone</h3>
     <div class="list" id="guestList" style="margin-top:8px"></div>
     <div class="list" id="devBox" hidden>
       <div class="setting" style="display:grid;gap:8px"><b>Jump to level</b>
@@ -1160,10 +1160,11 @@ if (typeof module !== 'undefined') module.exports = Engine;
 <script>
 "use strict";
 /* ================= constants ================= */
-const FAMILY = [
-  { name: 'Max', colour: '#5E7BC0' }, { name: 'Izzy', colour: '#EC87B5' },
-  { name: 'Dad', colour: '#4BB6AF' }, { name: 'Mum', colour: '#9B7FD6' }
-];
+// SHARE is switched on by the build for the copy without the family, where everyone adds their own name
+const SHARE = true;
+const KEY = 'nibbledoku';   // keeps this phone's existing saves
+const CACHE_PREFIX = KEY + '-';
+const FAMILY = [];
 const PALETTE = [
   ['#EC87B5', 'pink'], ['#9B7FD6', 'purple'], ['#4BB6AF', 'teal'], ['#5E7BC0', 'blue'],
   ['#E6BE4C', 'yellow'], ['#F8A866', 'orange'], ['#A9D98E', 'green'], ['#9FC0DD', 'light blue'],
@@ -1311,7 +1312,7 @@ function fishKept(pl) {
   return n;
 }
 function curOutfit() { const me = Store.me; return (me && me.outfit) || 'none'; }
-const STORE_KEY = 'nibbledoku.v1';
+const STORE_KEY = KEY + '.v1';
 
 const GUEST_COLOURS = ['#E8873A', '#D96C6C', '#A87552', '#E6BE4C', '#7BBF6A', '#9FC0DD', '#4A5A6A', '#C86FB0'];
 // family plus any friends added on this phone
@@ -1324,21 +1325,23 @@ const Store = {
     let d = null;
     try { d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) {}
     if (!d) d = {};
-    d.player = d.player || 'Max';
+
     d.settings = Object.assign({ sound: true, haptics: true, autoX: false, theme: 'auto', hapticMethod: 'B', dev: false }, d.settings || {});
     if (!d.settings.v2) { d.settings.autoX = false; d.settings.v2 = true; }
     d.players = d.players || {};
     d.guests = d.guests || [];
+    { const cols = PALETTE.map(p => p[0]); for (const n of Object.keys(d.players)) if (!d.guests.some(g => g.name === n)) d.guests.push({ name: n, colour: cols[d.guests.length % cols.length] }); }
+    if (!d.player || !FAMILY.concat(d.guests).some(p => p.name === d.player)) d.player = (FAMILY[0] || d.guests[0] || {}).name || '';
     for (const p of FAMILY.concat(d.guests)) d.players[p.name] = Object.assign({ done: {}, daily: {}, inprog: null, inprogD: null, inprogW: null, outfit: 'none', seenTut: false }, d.players[p.name] || {});
     this.data = d;
   },
   save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(this.data)); } catch (e) {} },
   get me() { return this.data.players[this.data.player]; },
-  puzzle(level) { try { return JSON.parse(localStorage.getItem('nibbledoku.s' + level) || 'null'); } catch (e) { return null; } },
-  savePuzzle(level, p) { try { localStorage.setItem('nibbledoku.s' + level, JSON.stringify(p)); } catch (e) {} }
+  puzzle(level) { try { return JSON.parse(localStorage.getItem(KEY + '.s' + level) || 'null'); } catch (e) { return null; } },
+  savePuzzle(level, p) { try { localStorage.setItem(KEY + '.s' + level, JSON.stringify(p)); } catch (e) {} }
 };
 Store.load();
-try { for (const k of Object.keys(localStorage)) if (/^nibbledoku\.[pqr]\d/.test(k)) localStorage.removeItem(k); } catch (e) {}
+try { for (const k of Object.keys(localStorage)) if (k.startsWith(KEY + '.') && /^\w+\.[pqr]\d/.test(k)) localStorage.removeItem(k); } catch (e) {}
 const S = () => Store.data.settings;
 function nextLevelFor(pl) {
   const done = Object.keys(pl.done).map(Number);
@@ -1657,6 +1660,7 @@ document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click'
 
 function renderHome() {
   const box = $('players'); box.innerHTML = '';
+  if (!Store.me) { addPlayerCard(true); return; }
   for (const p of allPlayers()) {
     const pl = Store.data.players[p.name];
     const b = document.createElement('button');
@@ -1668,8 +1672,8 @@ function renderHome() {
     box.appendChild(b);
   }
   const add = document.createElement('button');
-  add.className = 'player add'; add.setAttribute('aria-label', 'Add a friend');
-  add.innerHTML = '<span class="dot">+</span>Friend<small>Add player</small>';
+  add.className = 'player add'; add.setAttribute('aria-label', SHARE ? 'Add a player' : 'Add a friend');
+  add.innerHTML = SHARE ? '<span class="dot">+</span>Player<small>Add</small>' : '<span class="dot">+</span>Friend<small>Add player</small>';
   add.onclick = () => { Sound.unlock(); Sound.ui(); Haptic.tick(); addPlayerCard(); };
   box.appendChild(add);
   const me = Store.me, inprog = me.inprog;
@@ -1689,20 +1693,22 @@ function renderHome() {
   wc.textContent = hold && hold.p.name === Store.data.player ? 'Trophy!' : wrec ? 'Done ' + fmtTime(wrec.time) : started ? 'Started' : 'New';
   checkStickers();
 }
-function addPlayerCard() {
+// first = nobody has played on this phone yet: a welcome with no way to skip
+function addPlayerCard(first = false) {
   const o = $('overlay');
+  if (first && !o.hidden && o.querySelector('#guestName')) return;
   const used = new Set(allPlayers().map(p => p.colour));
   let colour = GUEST_COLOURS.find(c => !used.has(c)) || GUEST_COLOURS[0];
   o.innerHTML = `
-    <div class="card" role="dialog" aria-label="Add a friend">
+    <div class="card" role="dialog" aria-label="${first ? 'Welcome' : SHARE ? 'Add a player' : 'Add a friend'}">
       <div class="big-cat">${nibUse('wink')}</div>
-      <h3>Add a friend</h3>
-      <p>Their levels, scores and fish are saved on this phone.</p>
-      <input id="guestName" class="name-in" type="text" maxlength="12" autocomplete="off" autocapitalize="words" placeholder="Their name" aria-label="Friend's name">
+      <h3>${first ? 'Hi, I’m Nibbles!' : SHARE ? 'Add a player' : 'Add a friend'}</h3>
+      <p>${first ? 'Welcome to Nibbledoku. What’s your name? Your levels, scores and fish are saved on this phone.' : 'Their levels, scores and fish are saved on this phone.'}</p>
+      <input id="guestName" class="name-in" type="text" maxlength="12" autocomplete="off" autocapitalize="words" placeholder="${first ? 'Your name' : 'Their name'}" aria-label="Player name">
       <div class="swatches" id="swatches">${GUEST_COLOURS.map(c => `<button class="sw-dot${c === colour ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="Colour"></button>`).join('')}</div>
       <p class="err" id="guestErr" hidden></p>
-      <button class="btn primary" id="guestAdd">Add player</button>
-      <button class="btn" id="guestCancel">Cancel</button>
+      <button class="btn primary" id="guestAdd">${first ? 'Let’s play' : 'Add player'}</button>
+      ${first ? '' : '<button class="btn" id="guestCancel">Cancel</button>'}
     </div>`;
   o.hidden = false;
   setTimeout(() => $('guestName').focus(), 350);
@@ -1721,7 +1727,7 @@ function addPlayerCard() {
   };
   $('guestAdd').onclick = add;
   $('guestName').onkeydown = e => { if (e.key === 'Enter') add(); };
-  $('guestCancel').onclick = () => { Haptic.tick(); close(); };
+  if ($('guestCancel')) $('guestCancel').onclick = () => { Haptic.tick(); close(); };
 }
 
 $('dailyBtn').onclick = () => { Sound.unlock(); Haptic.tick(); Game.start('D' + todayYmd()); };
@@ -1895,7 +1901,7 @@ $('scoresBtn').onclick = () => { Sound.unlock(); Sound.ui(); Haptic.tick(); show
 $('settingsBtn').onclick = () => { Sound.unlock(); Sound.ui(); Haptic.tick(); show('settings'); };
 let logoTaps = 0, logoTimer = 0;
 $('ver').onclick = () => { logoTaps++; clearTimeout(logoTimer); logoTimer = setTimeout(() => logoTaps = 0, 1200);
-  if (logoTaps >= 5) { S().dev = !S().dev; Store.save(); logoTaps = 0; $('ver').textContent = 'Tucker Arcade · v' + APP_VERSION + '' + (S().dev ? ' · test mode' : ''); Haptic.success(); } };
+  if (logoTaps >= 5) { S().dev = !S().dev; Store.save(); logoTaps = 0; $('ver').textContent = 'Nibbledoku · v' + APP_VERSION + '' + (S().dev ? ' · test mode' : ''); Haptic.success(); } };
 // blink on home
 $('homeCat').innerHTML = nibSVG();
 document.addEventListener('pointermove', e => { if (!$('home').hidden) Nib.lookAt($('homeCat').firstChild, e.clientX, e.clientY, 900); });
@@ -2063,6 +2069,7 @@ function renderSettings() {
     $('settingList').appendChild(row);
   }
   const gl = $('guestList'); gl.innerHTML = '';
+  document.querySelector('.fr-word').textContent = SHARE ? 'Players' : 'Friends';
   $('guestHead').hidden = !Store.data.guests.length;
   for (const g of Store.data.guests) {
     const row = document.createElement('div'); row.className = 'setting';
@@ -2071,8 +2078,10 @@ function renderSettings() {
     btn.onclick = () => {
       if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Tap again'; Haptic.heavy(); setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ''; btn.textContent = 'Remove'; } }, 3000); return; }
       Store.data.guests = Store.data.guests.filter(x => x !== g); delete Store.data.players[g.name];
-      if (Store.data.player === g.name) Store.data.player = FAMILY[0].name;
-      Store.save(); Haptic.error(); renderSettings();
+      if (Store.data.player === g.name) Store.data.player = (allPlayers()[0] || {}).name || '';
+      Store.save(); Haptic.error();
+      if (!Store.me) { show('home'); return; }
+      renderSettings();
     };
     gl.appendChild(row);
   }
@@ -2148,8 +2157,8 @@ const Game = (() => {
     renderAll();
     if (level === 'T') tutGo(0);
     else if (saved) say('Welcome back. Your board is just how you left it.', 'wink');
-    else if (weekly) say(`This week's challenge! A tricky ${N} × ${N}. The fastest in the family holds the trophy until Monday.`, 'wink');
-    else if (daily) say(`Today's daily puzzle, ${N} × ${N}. Everyone in the family gets this same board.`, 'wink');
+    else if (weekly) say(`This week's challenge! A tricky ${N} × ${N}. The fastest ${SHARE ? 'player on this phone' : 'in the family'} holds the trophy until Monday.`, 'wink');
+    else if (daily) say(`Today's daily puzzle, ${N} × ${N}. Everyone ${SHARE ? 'who plays' : 'in the family'} gets this same board.`, 'wink');
     else if (areaFor(level) && areaFor(level).from === level && level > 1) say(`Welcome to ${areaFor(level).name}! ${areaFor(level).line} The boards here are ${N} × ${N}.`, 'wink');
     else say(level === 1 ? 'Find a home for me in every colour.' : `Level ${level}. ${N} cats to place.`, '');
     Sound.start();
@@ -2260,6 +2269,7 @@ const Game = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveProgress(); });
 
   function saveProgress() {
+    if (!Store.me) return;
     if (!G || G.loading || G.over || G.N === undefined || G.level === 'T') return;
     const any = G.xs.some(v => v) || G.cats.some(v => v);
     Store.me[slotKey(G.level)] = any ? { level: G.level, xs: [...G.xs], cats: [...G.cats], fish: G.fish, elapsed: G.elapsed, hintCost: G.hintCost, usedAuto: G.usedAuto } : null;
@@ -2811,7 +2821,7 @@ const Game = (() => {
     { id: 'again', pri: 9, when: x => x.retry, title: 'Second time lucky', text: () => 'You came back to the puzzle that beat you, and won. That’s how you get better.' },
     { id: 'hattrick', pri: 7, when: x => x.session === 3, title: 'Hat trick!', text: () => 'Three puzzles in a row! You’re on fire. Not literally. I checked.' },
     { id: 'weekly', pri: 9, when: x => x.weekly, title: 'Challenge champ!', text: () => 'You beat this week’s tricky challenge. That one needed proper puzzle skills.' },
-    { id: 'daily', pri: 6, when: x => x.daily && !x.weekly, title: 'Daily done', text: () => 'Today’s puzzle, ticked off. Everyone in the family gets this same board, so ask them how they went!' },
+    { id: 'daily', pri: 6, when: x => x.daily && !x.weekly, title: 'Daily done', text: () => 'Today’s puzzle, ticked off. Everyone ' + (SHARE ? 'who plays' : 'in the family') + ' gets this same board, so ask them how they went!' },
     { id: 'clever', pri: 1, when: () => true, title: 'Clever cat', text: x => `Every row, every column, every colour sorted. Nicely done, ${x.name}.` },
     { id: 'brain', pri: 1, when: () => true, title: 'Brain power', text: () => 'That puzzle needed real thinking, and you did it.' },
     { id: 'top', pri: 1, when: () => true, title: 'Top solver', text: () => 'You’re getting really good at this. I might need to find harder puzzles!' },
@@ -2871,7 +2881,7 @@ const Game = (() => {
         <div class="ribbon"><span>${p.title}</span></div>
         <p class="praise-text">${p.text}</p>
         ${p.ps ? `<p class="praise-ps"><b>P.S.</b> ${p.ps}</p>` : ''}
-        <button class="btn primary" id="praiseNext">${x.daily ? 'See family times' : 'See my score'}</button>
+        <button class="btn primary" id="praiseNext">${x.daily ? (SHARE ? 'See times' : 'See family times') : 'See my score'}</button>
       </div>`;
     o.hidden = false;
     const cat = $('praiseCat').firstChild;
@@ -3073,8 +3083,8 @@ const Game = (() => {
 /* ================= who's playing ================= */
 // After a break (or on a fresh open), ask who's holding the phone so nobody plays as someone else.
 const AWAY_MS = 20 * 60 * 1000;
-function markActive() { try { localStorage.setItem('nibbledoku.active', String(Date.now())); } catch (e) {} }
-function lastActive() { try { return +localStorage.getItem('nibbledoku.active') || 0; } catch (e) { return 0; } }
+function markActive() { try { localStorage.setItem(KEY + '.active', String(Date.now())); } catch (e) {} }
+function lastActive() { try { return +localStorage.getItem(KEY + '.active') || 0; } catch (e) { return 0; } }
 function askWho() {
   const o = $('overlay');
   if (!o.hidden) return;
@@ -3083,9 +3093,10 @@ function askWho() {
     <div class="card who-card" role="dialog" aria-label="Who's playing?">
       <div class="big-cat">${nibUse('wink')}</div>
       <h3>Who's playing?</h3>
-      <div class="who-grid">${list.map(p => `<button class="player${p.name === Store.data.player ? ' on' : ''}" data-n="${p.name.replace(/"/g, '&quot;')}"><span class="dot" style="background:${p.colour}">${p.name[0].toUpperCase()}</span>${p.name.replace(/</g, '&lt;')}</button>`).join('')}</div>
+      <div class="who-grid">${list.map(p => `<button class="player${p.name === Store.data.player ? ' on' : ''}" data-n="${p.name.replace(/"/g, '&quot;')}"><span class="dot" style="background:${p.colour}">${p.name[0].toUpperCase()}</span>${p.name.replace(/</g, '&lt;')}</button>`).join('')}<button class="player add" id="whoNew"><span class="dot">+</span>New</button></div>
     </div>`;
   o.hidden = false;
+  $('whoNew').onclick = () => { o.hidden = true; o.innerHTML = ''; markActive(); Sound.unlock(); Haptic.tick(); show('home'); addPlayerCard(); };
   o.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
     Store.data.player = b.dataset.n; Store.save(); markActive();
     o.hidden = true; o.innerHTML = ''; Sound.unlock(); Sound.ui(); Haptic.tick();
@@ -3101,7 +3112,7 @@ document.addEventListener('pointerdown', () => markActive(), { passive: true, ca
 
 /* ================= update banner ================= */
 // The page compares its own version with the one on the website and offers a one-tap update.
-const APP_VERSION = '1.26';
+const APP_VERSION = '1.27';
 let lastUpdateCheck = 0;
 function newer(a, b) { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
 async function checkForUpdate() {
@@ -3110,7 +3121,7 @@ async function checkForUpdate() {
   lastUpdateCheck = Date.now();
   try {
     const r = await fetch(location.pathname.replace(/[^/]*$/, '') + 'index.html?check=' + Date.now(), { cache: 'no-store' });
-    const m = (await r.text()).match(/Tucker Arcade · v([\d.]+)/);
+    const m = (await r.text()).match(/Nibbledoku · v([\d.]+)/);
     if (m && newer(m[1], APP_VERSION)) showUpdateBanner(m[1]);
   } catch (e) {}
 }
@@ -3121,7 +3132,7 @@ function showUpdateBanner(v) {
   b.onclick = async () => {
     b.querySelector('em').textContent = 'Updating…';
     try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.update(); } catch (e) {}
-    try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
+    try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith(CACHE_PREFIX)).map(k => caches.delete(k))); } catch (e) {}
     location.replace(location.pathname + '?v=' + v);
   };
   $('app').appendChild(b);
@@ -3139,13 +3150,13 @@ function applyTheme() {
 applyTheme();
 syncHapLayer();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
-if (S().dev) $('ver').textContent = 'Tucker Arcade · v' + APP_VERSION + ' · test mode';
+if (S().dev) $('ver').textContent = 'Nibbledoku · v' + APP_VERSION + ' · test mode';
 if (/[?&]dev=1/.test(location.search)) { S().dev = true; Store.save(); }
 show('home');
 if (allPlayers().length > 1 && Date.now() - lastActive() > AWAY_MS) askWho();
 markActive();
 setTimeout(checkForUpdate, 3000);
-Supply.prefetch(nextLevelFor(Store.me));
+if (Store.me) Supply.prefetch(nextLevelFor(Store.me));
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !/claude|anthropic/.test(location.hostname)) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }

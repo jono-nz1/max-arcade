@@ -6838,9 +6838,9 @@ function pkDrawCoin(c,x,y){
 function pkDrawPlayer(c){
   const p=PK.p;
   const sx=p.x-PK.cam;
-  const isIzzy=PK.currentPlayer==='IZZY';
-  const hairCol=isIzzy?'#8B5A2B':COL.playerRed;
-  const shirtCol=isIzzy?'#9944cc':COL.playerRed;
+  const altLook=false;
+  const hairCol=altLook?'#8B5A2B':COL.playerRed;
+  const shirtCol=altLook?'#9944cc':COL.playerRed;
   c.save();
   if(p.rolling>0){
     c.translate(sx+p.w/2,p.y+p.h/2);
@@ -6854,7 +6854,7 @@ function pkDrawPlayer(c){
     const facing=p.facing;
     const sq=p.squash;
     const sy=1 - sq*0.35;
-    const sxScale=(1 + sq*0.25)*(isIzzy?0.82:1);
+    const sxScale=(1 + sq*0.25)*(altLook?0.82:1);
     c.translate(sx+p.w/2, p.y+p.h);
     c.scale(sxScale, sy);
     c.translate(-(sx+p.w/2), -(p.y+p.h));
@@ -6939,7 +6939,7 @@ function pkDrawPlayer(c){
 
     c.fillStyle=hairCol;
     c.fillRect(sx+W*0.12, p.y, W*0.76, capH);
-    if(isIzzy){
+    if(altLook){
       // Ponytail — extends behind the head
       const ptX=facing>0?sx+W*0.08:sx+W*0.68;
       c.fillRect(ptX, p.y-H*0.02, W*0.24, capH+H*0.06);

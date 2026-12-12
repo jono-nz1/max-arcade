@@ -686,7 +686,16 @@ function initGame() {
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200); }
 
   /* ---------------- players & scores ---------------- */
-  let players = store.get('quackshot.players', ['Max', 'Izzy', 'Dad', 'Mum']);
+  // Players are added on each device; nothing is built in. Older saves keep their players.
+  let players = store.get('quackshot.players', null);
+  if (!Array.isArray(players)) {
+    const seen = new Set();
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('quackshot.prog.')) seen.add(k.slice(15)); } } catch (e) {}
+    const cur = store.get('quackshot.player', null); if (cur) seen.add(cur);
+    players = [...seen].filter(Boolean);
+  }
+  if (!players.length) players = ['Player 1'];
+  store.set('quackshot.players', players);
   let player = store.get('quackshot.player', players[0]);
   if (!players.includes(player)) player = players[0];
   function renderPlayers() {

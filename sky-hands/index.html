@@ -1199,9 +1199,22 @@ const Snd = {
 };
 
 /* ================= game state ================= */
-const PLAYERS = ['Max','Izzy','Dad','Mum'];
+// Players are added on each device; nothing is built in.
+// Older saves (hand ranges and bests) keep their players.
+const PLAYERS = (() => {
+  let list = store.get('players', null);
+  if (!Array.isArray(list)) {
+    const seen = new Set(Object.keys(store.get('ranges2', {})));
+    Object.keys(store.get('best', {})).forEach(k => seen.add(k.split(':')[0]));
+    const cur = store.get('player', null); if (cur) seen.add(cur);
+    list = [...seen].filter(Boolean);
+  }
+  if (!list.length) list = ['Player 1'];
+  store.set('players', list);
+  return list;
+})();
 const S = {
-  state:'hangar', planeIdx:Math.max(0, PLANES.findIndex(p=>p.id===store.get('planeId','spit'))), mode:store.get('mode','training'), player:store.get('player','Max'),
+  state:'hangar', planeIdx:Math.max(0, PLANES.findIndex(p=>p.id===store.get('planeId','spit'))), mode:store.get('mode','training'), player:(PLAYERS.includes(store.get('player',null)) ? store.get('player',null) : PLAYERS[0]),
   swap:store.get('swap',false), invert:store.get('invert',false), useHands:false,
   sens:store.get('sens','easy'), assist:store.get('assist',true), ranges:store.get('ranges2',{}),
   diff:.3, loopsOn:store.get('loopsOn', false), course:store.get('course','high'), climb:store.get('climb','both'), loop:null, loopHold:0, fireT:0, resumeT:0, gest:{hold:0, latched:false}, lastHands:0,
@@ -1778,6 +1791,14 @@ function renderPlayers(){
   for (const p of PLAYERS){ const b = document.createElement('button'); b.className = 'chip' + (p===S.player?' on':'');
     const best = S.best[p+':'+PLANES[S.planeIdx].id]; b.innerHTML = p + (best ? `<small>★ ${best}</small>` : '');
     b.onclick = () => { S.player = p; store.set('player', p); Snd.init(); Snd.click(); renderPlayers(); }; el.appendChild(b); }
+  const add = document.createElement('button'); add.className = 'chip'; add.textContent = '+ New';
+  add.onclick = () => {
+    const n = (prompt('New pilot name?') || '').trim().slice(0, 12);
+    if (!n) return;
+    if (!PLAYERS.includes(n)) { PLAYERS.push(n); store.set('players', PLAYERS); }
+    S.player = n; store.set('player', n); Snd.init(); Snd.click(); renderPlayers();
+  };
+  el.appendChild(add);
 }
 function renderModes(){ document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('on', b.dataset.mode===S.mode)); }
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{ S.mode=b.dataset.mode; store.set('mode',S.mode); Snd.init(); Snd.click(); renderModes(); });
