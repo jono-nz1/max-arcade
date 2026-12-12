@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tucker Arcade</title>
+<meta name="theme-color" content="#140b26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tucker Arcade">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="arcade-icon.png">
+<link rel="icon" href="arcade-icon.png">
+<style>
+  :root{
+    --bg:#140b26; --bg2:#22113f; --ink:#fff8ec; --muted:#c7b9e6;
+    --gold:#ffc93c; --pink:#ff5d8f; --cyan:#3ddcff; --card:#2a1a4a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh; color:var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(1200px 600px at 50% -200px, #3a1d6e 0%, transparent 70%),
+      radial-gradient(800px 500px at 100% 100%, #1b2a5e 0%, transparent 60%),
+      var(--bg);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap{max-width:1100px; margin:0 auto; padding:28px 18px 60px}
+
+  /* ---------- Marquee header ---------- */
+  header{text-align:center; margin:6px auto 30px; position:relative}
+  .marquee{
+    display:inline-block; position:relative; padding:22px 34px 20px;
+    border-radius:26px; background:linear-gradient(180deg,#3b1c6b,#25104a);
+    box-shadow:0 0 0 4px #ffc93c33, 0 14px 40px #0008, inset 0 2px 0 #ffffff22;
+  }
+  .bulbs{position:absolute; inset:8px; pointer-events:none}
+  .bulbs span{
+    position:absolute; width:9px; height:9px; border-radius:50%;
+    background:var(--gold); box-shadow:0 0 10px var(--gold);
+    animation:blink 1.2s infinite;
+  }
+  @keyframes blink{50%{opacity:.25; box-shadow:none}}
+  h1{
+    margin:0; font-size:clamp(38px,8vw,72px); line-height:.95; letter-spacing:1px;
+    font-weight:900;
+    background:linear-gradient(180deg,#fff3c4 0%,#ffc93c 55%,#ff8a3d 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 4px 0 #8a2b52) drop-shadow(0 8px 16px #0009);
+  }
+  .tag{margin:10px 0 0; color:var(--muted); font-size:clamp(14px,2.6vw,18px); font-weight:700}
+
+  /* ---------- Sections ---------- */
+  h2{
+    font-size:15px; text-transform:uppercase; letter-spacing:3px; color:var(--cyan);
+    margin:34px 4px 14px; display:flex; align-items:center; gap:12px;
+  }
+  h2::after{content:""; flex:1; height:2px; background:linear-gradient(90deg,#3ddcff55,transparent)}
+
+  .grid{display:grid; gap:18px; grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+  @media (min-width:700px){ .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:22px} }
+
+  /* ---------- Game cards ---------- */
+  .card{
+    position:relative; display:block; text-decoration:none; color:inherit;
+    background:var(--card); border-radius:22px; overflow:hidden;
+    box-shadow:0 6px 0 #0006, 0 14px 30px #0005;
+    transform:translateY(16px) scale(.96); opacity:0;
+    animation:pop .5s cubic-bezier(.2,1.4,.4,1) forwards;
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  @keyframes pop{to{transform:none; opacity:1}}
+  .card:hover,.card:focus-visible{transform:translateY(-6px) rotate(-1deg); box-shadow:0 12px 0 #0006, 0 22px 40px #0007; outline:none}
+  .card:active{transform:translateY(2px) scale(.98); box-shadow:0 2px 0 #0006}
+  .art{aspect-ratio:1/1; position:relative; overflow:hidden; background:#000}
+  .art img,.art svg{width:100%; height:100%; display:block; object-fit:cover; transition:transform .35s ease}
+  .card:hover .art img,.card:hover .art svg{transform:scale(1.07)}
+  .info{padding:12px 14px 14px; border-top:3px solid var(--accent,#ffc93c)}
+  .name{font-size:19px; font-weight:900; margin:0 0 4px; line-height:1.1}
+  .blurb{font-size:13.5px; color:var(--muted); margin:0; line-height:1.3; font-weight:600}
+  .badges{position:absolute; top:10px; left:10px; display:flex; gap:6px; flex-wrap:wrap}
+  .badge{
+    font-size:11px; font-weight:800; padding:4px 8px; border-radius:999px;
+    background:#140b26d9; color:#fff; backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+    border:1px solid #ffffff33;
+  }
+  .play{
+    position:absolute; right:10px; bottom:10px; width:44px; height:44px; border-radius:50%;
+    background:var(--accent,#ffc93c); display:grid; place-items:center;
+    box-shadow:0 4px 0 #0007; transform:scale(0); transition:transform .2s cubic-bezier(.2,1.6,.4,1);
+  }
+  .play::before{content:""; border-left:15px solid #1a0f2e; border-top:10px solid transparent; border-bottom:10px solid transparent; margin-left:4px}
+  .card:hover .play,.card:focus-visible .play{transform:scale(1)}
+  @media (hover:none){ .play{transform:scale(1)} }
+
+  footer{text-align:center; color:#8d7fb0; font-size:13px; margin-top:44px; font-weight:600}
+  @media (prefers-reduced-motion:reduce){ .card,.bulbs span{animation:none; opacity:1; transform:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="marquee">
+      <div class="bulbs" id="bulbs"></div>
+      <h1>Tucker<br>Arcade</h1>
+      <p class="tag">Pick a game. Press play.</p>
+    </div>
+  </header>
+
+  <h2>Games</h2>
+  <div class="grid" id="games"></div>
+
+  <h2>Studio</h2>
+  <div class="grid" id="studio"></div>
+
+  <footer>Made by the Tuckers in Wellington</footer>
+</div>
+
+<!-- Artwork for games that don't have an icon yet -->
+<template id="art-quack-shot">
+  <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+    <rect width="512" height="512" fill="#fff4dc"/>
+    <g fill="#d62828"><rect x="0" width="64" height="70"/><rect x="128" width="64" height="70"/><rect x="256" width="64" height="70"/><rect x="384" width="64" height="70"/></g>
+    <path d="M0 70 Q32 100 64 70 Q96 100 128 70 Q160 100 192 70 Q224 100 256 70 Q288 100 320 70 Q352 100 384 70 Q416 100 448 70 Q480 100 512 70" fill="none" stroke="#8f1414" stroke-width="6"/>
+    <rect y="400" width="512" height="112" fill="#3a8fd1"/>
+    <path d="M0 410 Q40 385 80 410 T160 410 T240 410 T320 410 T400 410 T480 410 T560 410 V512 H0Z" fill="#2a74b3"/>
+    <g transform="translate(250 300)">
+      <ellipse cx="0" cy="40" rx="120" ry="70" fill="#ffcf3f"/>
+      <circle cx="70" cy="-30" r="55" fill="#ffcf3f"/>
+      <path d="M115 -35 L170 -20 L115 -5Z" fill="#ff8a1e"/>
+      <circle cx="85" cy="-42" r="11" fill="#2a1606"/>
+      <path d="M-60 20 Q-10 -10 30 30 Q-20 60 -60 20Z" fill="#f2b422"/>
+      <rect x="-20" y="105" width="40" height="40" fill="#8f5a2a"/>
+    </g>
+    <g transform="translate(300 270)" fill="none" stroke="#2a1606" stroke-width="10">
+      <circle r="70"/><circle r="8" fill="#d62828" stroke="none"/>
+      <path d="M0 -95 V-40 M0 40 V95 M-95 0 H-40 M40 0 H95"/>
+    </g>
+  </svg>
+</template>
+<template id="art-sky-hands">
+  <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d8bd9"/><stop offset="1" stop-color="#9fd3ff"/></linearGradient></defs>
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <g fill="#ffffff" opacity=".9"><ellipse cx="90" cy="120" rx="60" ry="22"/><ellipse cx="130" cy="108" rx="40" ry="26"/><ellipse cx="420" cy="400" rx="70" ry="24"/><ellipse cx="380" cy="390" rx="44" ry="28"/></g>
+    <path d="M0 470 L90 400 L170 450 L260 380 L360 455 L440 410 L512 450 V512 H0Z" fill="#5aa870"/>
+    <ellipse cx="300" cy="230" rx="105" ry="120" fill="none" stroke="#ffc93c" stroke-width="22"/>
+    <ellipse cx="300" cy="230" rx="105" ry="120" fill="none" stroke="#fff1b8" stroke-width="6"/>
+    <g transform="translate(220 260) rotate(-14)">
+      <path d="M-120 0 L120 -20 L-40 30Z" fill="#ff7a3d"/>
+      <path d="M-120 0 L120 -20 L-60 -70Z" fill="#ffa06e"/>
+      <path d="M-40 30 L120 -20 L-20 60Z" fill="#d95a24"/>
+    </g>
+    <g transform="translate(400 120)" fill="#2b2340">
+      <path d="M-34 30 V-10 a9 9 0 0 1 18 0 V-30 a9 9 0 0 1 18 0 V-24 a9 9 0 0 1 18 0 V-14 a9 9 0 0 1 18 0 V22 Q38 56 6 56 H-10 Q-30 56 -34 30Z" fill="#ffd9b8" stroke="#2b2340" stroke-width="5"/>
+    </g>
+  </svg>
+</template>
+<template id="art-sound-lab">
+  <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+    <rect width="512" height="512" fill="#0e1014"/>
+    <g stroke-linecap="round" fill="none" stroke-width="14">
+      <path d="M40 256 C100 120 140 120 190 256 S280 392 330 256 S420 120 472 256" stroke="#ff5d8f"/>
+      <path d="M40 256 C110 180 150 180 200 256 S300 332 350 256 S430 180 472 256" stroke="#ffc93c" opacity=".9"/>
+      <path d="M40 256 C120 220 160 220 210 256 S310 292 360 256 S440 220 472 256" stroke="#3ddcff" opacity=".85"/>
+    </g>
+    <g fill="#ebe8e2">
+      <circle cx="190" cy="256" r="12"/><circle cx="330" cy="256" r="12"/>
+    </g>
+    <g fill="#262b35"><rect x="60" y="420" width="392" height="44" rx="10"/></g>
+    <g fill="#ebe8e2"><rect x="80" y="430" width="26" height="24" rx="4"/><rect x="116" y="430" width="26" height="24" rx="4"/><rect x="152" y="430" width="26" height="24" rx="4"/><rect x="188" y="430" width="26" height="24" rx="4"/><rect x="224" y="430" width="26" height="24" rx="4"/><rect x="260" y="430" width="26" height="24" rx="4"/><rect x="296" y="430" width="26" height="24" rx="4"/><rect x="332" y="430" width="26" height="24" rx="4"/><rect x="368" y="430" width="26" height="24" rx="4"/><rect x="404" y="430" width="26" height="24" rx="4"/></g>
+  </svg>
+</template>
+
+<script>
+  // ---- The line-up. To add a game, add a line here. ----
+  const GAMES = [
+    { dir:"harbour-regatta", name:"Harbour Regatta", blurb:"Sail Evans Bay and race round the marks.", accent:"#ffd166", badges:["Phone","Laptop"] },
+    { dir:"sling-kart",      name:"Sling Kart",      blurb:"Slingshot your kart over the hills.",      accent:"#4aa3ff", badges:["Phone","Laptop"] },
+    { dir:"seed-fling",      name:"Seed Fling",      blurb:"Fling seeds and grow a wild garden.",      accent:"#5fd35f", badges:["Phone","Laptop"] },
+    { dir:"sky-hands",       name:"Sky Hands",       blurb:"Fly a plane with your hands.",             accent:"#ff7a3d", badges:["Laptop","Webcam"], art:"sky-hands" },
+    { dir:"quack-shot",      name:"Quack Shot",      blurb:"Aim your phone at the screen. Pop the ducks!", accent:"#d62828", badges:["Laptop","Phone"], art:"quack-shot" },
+    { dir:"laughing-clowns", name:"Laughing Clowns", blurb:"Can you beat the carnival odds?",          accent:"#ff9f1c", badges:["Phone","Laptop"] },
+    { dir:"nutty-bolts",     name:"Nutty Bolts",     blurb:"Sort the nuts onto the right bolts.",      accent:"#3ddcff", badges:["Phone"] },
+    { dir:"max-cube",        name:"Max Cube",        blurb:"Tap the arrows to clear the cube.",        accent:"#ffc93c", badges:["Phone"] },
+    { dir:"nibbledoku",      name:"Nibbledoku",      blurb:"Cat logic puzzles with Nibbles.",          accent:"#ff9a52", badges:["Phone"] },
+  ];
+  const STUDIO = [
+    { dir:"sound-lab",       name:"Sound Lab",       blurb:"Play with sounds and make music.",         accent:"#ff5d8f", badges:["Laptop"], art:"sound-lab" },
+  ];
+
+  function card(g, i){
+    const a = document.createElement("a");
+    a.className = "card";
+    a.href = g.dir + "/";
+    a.style.setProperty("--accent", g.accent);
+    a.style.animationDelay = (i * 60) + "ms";
+    a.setAttribute("aria-label", g.name + ". " + g.blurb);
+
+    const art = document.createElement("div");
+    art.className = "art";
+    if (g.art) {
+      art.appendChild(document.getElementById("art-" + g.art).content.cloneNode(true));
+    } else {
+      const img = document.createElement("img");
+      img.src = g.dir + "/icon-512.png"; img.alt = ""; img.loading = "lazy";
+      art.appendChild(img);
+    }
+    const badges = document.createElement("div");
+    badges.className = "badges";
+    (g.badges || []).forEach(b => { const s = document.createElement("span"); s.className = "badge"; s.textContent = b; badges.appendChild(s); });
+    art.appendChild(badges);
+    const play = document.createElement("div"); play.className = "play"; art.appendChild(play);
+
+    const info = document.createElement("div");
+    info.className = "info";
+    info.innerHTML = '<p class="name"></p><p class="blurb"></p>';
+    info.querySelector(".name").textContent = g.name;
+    info.querySelector(".blurb").textContent = g.blurb;
+
+    a.append(art, info);
+    return a;
+  }
+  GAMES.forEach((g,i) => document.getElementById("games").appendChild(card(g,i)));
+  STUDIO.forEach((g,i) => document.getElementById("studio").appendChild(card(g, GAMES.length + i)));
+
+  // Marquee light bulbs around the sign
+  (function(){
+    const box = document.getElementById("bulbs");
+    function place(){
+      box.innerHTML = "";
+      const w = box.clientWidth, h = box.clientHeight, gap = 22;
+      const pts = [];
+      for (let x=0; x<=w; x+=gap){ pts.push([x,0]); pts.push([x,h]); }
+      for (let y=gap; y<h; y+=gap){ pts.push([0,y]); pts.push([w,y]); }
+      pts.forEach((p,i) => {
+        const s = document.createElement("span");
+        s.style.left = (p[0]-4.5) + "px"; s.style.top = (p[1]-4.5) + "px";
+        s.style.animationDelay = ((i % 2) * 0.6) + "s";
+        box.appendChild(s);
+      });
+    }
+    place(); addEventListener("resize", place);
+  })();
+</script>
+</body>
+</html>
