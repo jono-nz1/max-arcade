@@ -174,6 +174,25 @@
   </svg>
 </template>
 
+<template id="art-classic">
+  <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6688"/><stop offset=".35" stop-color="#ffaa44"/><stop offset=".7" stop-color="#44ddff"/><stop offset="1" stop-color="#aa66ff"/></linearGradient></defs>
+    <rect width="512" height="512" fill="#0a0a12"/>
+    <rect x="96" y="40" width="320" height="440" rx="34" fill="#1d1533" stroke="url(#cg)" stroke-width="10"/>
+    <rect x="132" y="84" width="248" height="186" rx="16" fill="#05050c"/>
+    <g font-family="Arial, sans-serif" font-weight="900" text-anchor="middle">
+      <text x="256" y="160" font-size="40" fill="url(#cg)" letter-spacing="4">TUCKER</text>
+      <text x="256" y="204" font-size="40" fill="url(#cg)" letter-spacing="4">ARCADE</text>
+      <text x="256" y="244" font-size="20" fill="#ffc93c" letter-spacing="6">CLASSIC</text>
+    </g>
+    <rect x="132" y="300" width="248" height="120" rx="16" fill="#2a1f47"/>
+    <rect x="198" y="350" width="12" height="44" rx="6" fill="#bbb"/>
+    <circle cx="204" cy="345" r="24" fill="#ff5d8f"/>
+    <circle cx="290" cy="345" r="17" fill="#ffc93c"/><circle cx="334" cy="345" r="17" fill="#3ddcff"/>
+    <circle cx="290" cy="390" r="17" fill="#5fd35f"/><circle cx="334" cy="390" r="17" fill="#aa66ff"/>
+  </svg>
+</template>
+
 <script>
   // ---- The line-up. To add a game, add a line here. ----
   const GAMES = [
@@ -186,6 +205,7 @@
     { dir:"nutty-bolts",     name:"Nutty Bolts",     blurb:"Sort the nuts onto the right bolts.",      accent:"#3ddcff", badges:["Phone"] },
     { dir:"max-cube",        name:"Max Cube",        blurb:"Tap the arrows to clear the cube.",        accent:"#ffc93c", badges:["Phone"] },
     { dir:"nibbledoku",      name:"Nibbledoku",      blurb:"Cat logic puzzles with Nibbles.",          accent:"#ff9a52", badges:["Phone"] },
+    { dir:"classic",         name:"Classic Arcade",  blurb:"The original 19: Grand Prix, Parkour Dash, Air Hockey and more.", accent:"#aa66ff", badges:["19 games"], art:"classic" },
   ];
   const STUDIO = [
     { dir:"sound-lab",       name:"Sound Lab",       blurb:"Play with sounds and make music.",         accent:"#ff5d8f", badges:["Laptop"], art:"sound-lab" },
