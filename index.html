@@ -95,6 +95,14 @@
   .card:hover .play,.card:focus-visible .play{transform:scale(1)}
   @media (hover:none){ .play{transform:scale(1)} }
 
+.ribbon{
+    position:absolute; left:0; right:0; bottom:0; z-index:2; padding:5px 0;
+    background:repeating-linear-gradient(-45deg,#ffc93c 0 12px,#1a0f2e 12px 24px);
+  }
+  .ribbon span{display:block; background:#ffc93c; color:#1a0f2e; text-align:center; font-size:11px; font-weight:900; letter-spacing:1px; text-transform:uppercase; padding:4px 0; margin:0 12px; border-radius:4px; white-space:nowrap}
+  .card.dev .play{bottom:52px}
+  .card.dev .art img{filter:saturate(.85)}
+
   footer{text-align:center; color:#8d7fb0; font-size:13px; margin-top:44px; font-weight:600}
   @media (prefers-reduced-motion:reduce){ .card,.bulbs span{animation:none; opacity:1; transform:none} }
 </style>
@@ -205,6 +213,7 @@
     { dir:"nutty-bolts",     name:"Nutty Bolts",     blurb:"Sort the nuts onto the right bolts.",      accent:"#3ddcff", badges:["Phone"] },
     { dir:"max-cube",        name:"Max Cube",        blurb:"Tap the arrows to clear the cube.",        accent:"#ffc93c", badges:["Phone"] },
     { dir:"nibbledoku",      name:"Nibbledoku",      blurb:"Cat logic puzzles with Nibbles.",          accent:"#ff9a52", badges:["Phone"] },
+    { dir:"rally",           name:"Rally Lab",       blurb:"Power-slide a rally car on gravel. Still being built!", accent:"#ff5b37", badges:["Laptop"], dev:true },
     { dir:"classic",         name:"Classic Arcade",  blurb:"The original 19: Grand Prix, Parkour Dash, Air Hockey and more.", accent:"#aa66ff", badges:["19 games"], art:"classic" },
   ];
   const STUDIO = [
@@ -233,6 +242,12 @@
     (g.badges || []).forEach(b => { const s = document.createElement("span"); s.className = "badge"; s.textContent = b; badges.appendChild(s); });
     art.appendChild(badges);
     const play = document.createElement("div"); play.className = "play"; art.appendChild(play);
+    if (g.dev) {
+      a.classList.add("dev");
+      const r = document.createElement("div"); r.className = "ribbon"; r.innerHTML = "<span>Under development</span>";
+      art.appendChild(r);
+      a.setAttribute("aria-label", g.name + " (under development). " + g.blurb);
+    }
 
     const info = document.createElement("div");
     info.className = "info";
