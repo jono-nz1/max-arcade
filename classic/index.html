@@ -13106,5 +13106,16 @@ function ahDrawMallet(m,neon,hi,dark){
 }
 </script>
 
+<script>
+// Deep links from the main Tucker Arcade menu: classic/#gp opens Grand Prix directly,
+// and its "← Arcade" button then returns to the main menu instead of this file's own list.
+(function(){
+  const id=decodeURIComponent(location.hash.slice(1));
+  if(!id||!GAMES.some(g=>g.id===id))return;
+  const open=showScreen;
+  showScreen=function(to){ if(to==='home'){ location.href='../'; return } open(to) };
+  open(id);
+})();
+</script>
 </body>
 </html>

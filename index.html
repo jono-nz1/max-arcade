@@ -74,7 +74,9 @@
   @keyframes pop{to{transform:none; opacity:1}}
   .card:hover,.card:focus-visible{transform:translateY(-6px) rotate(-1deg); box-shadow:0 12px 0 #0006, 0 22px 40px #0007; outline:none}
   .card:active{transform:translateY(2px) scale(.98); box-shadow:0 2px 0 #0006}
-  .art{aspect-ratio:1/1; position:relative; overflow:hidden; background:#000}
+  .art{aspect-ratio:1/1; position:relative; overflow:hidden; background:#000; container-type:inline-size}
+  .art .emo{width:100%; height:100%; display:grid; place-items:center; font-size:46cqw; line-height:1; transition:transform .35s ease; text-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .card:hover .art .emo{transform:scale(1.07)}
   .art img,.art svg{width:100%; height:100%; display:block; object-fit:cover; transition:transform .35s ease}
   .card:hover .art img,.card:hover .art svg{transform:scale(1.07)}
   .info{padding:12px 14px 14px; border-top:3px solid var(--accent,#ffc93c)}
@@ -119,6 +121,9 @@
 
   <h2>Games</h2>
   <div class="grid" id="games"></div>
+
+  <h2>Classics</h2>
+  <div class="grid" id="classics"></div>
 
   <h2>Studio</h2>
   <div class="grid" id="studio"></div>
@@ -214,7 +219,17 @@
     { dir:"max-cube",        name:"Max Cube",        blurb:"Tap the arrows to clear the cube.",        accent:"#ffc93c", badges:["Phone"] },
     { dir:"nibbledoku",      name:"Nibbledoku",      blurb:"Cat logic puzzles with Nibbles.",          accent:"#ff9a52", badges:["Phone"] },
     { dir:"rally",           name:"Rally Lab",       blurb:"Power-slide a rally car on gravel. Still being built!", accent:"#ff5b37", badges:["Laptop"], dev:true },
-    { dir:"classic",         name:"Classic Arcade",  blurb:"The original 19: Grand Prix, Parkour Dash, Air Hockey and more.", accent:"#aa66ff", badges:["19 games"], art:"classic" },
+  ];
+  const CLASSICS = [
+    { id:"gp",       name:"Grand Prix",      blurb:"Top-down F1 racing on four circuits.",     accent:"#ffdd00", emoji:"🏁", bg:"linear-gradient(135deg,#3a2d00,#6b5200)", badges:["Phone","Laptop"] },
+    { id:"kiwi",     name:"Kiwi Launcher",   blurb:"Fling kiwis at possums on wobbly towers.", accent:"#ffd700", emoji:"🥝", bg:"linear-gradient(135deg,#ff9966,#6b3a5a)", badges:["Phone","Laptop"] },
+    { id:"parkour",  name:"Parkour Dash",    blurb:"Run, jump, roll and swing.",                accent:"#ffcc44", emoji:"🏃", bg:"linear-gradient(135deg,#1a2040,#3a4a8a)", badges:["Laptop"] },
+    { id:"hockey",   name:"Air Hockey",      blurb:"First to seven. Best with two.",            accent:"#ff5fa2", emoji:"🏒", bg:"linear-gradient(135deg,#5a1040,#2a0a4e)", badges:["Phone","Laptop"] },
+    { id:"breaker",  name:"Brick Breaker",   blurb:"Bounce, smash and grab power-ups.",         accent:"#22d3ee", emoji:"🧱", bg:"linear-gradient(135deg,#06303f,#0a5570)", badges:["Phone","Laptop"] },
+    { id:"slidey",   name:"Slidey Cat",      blurb:"Slide the cat across the ice. 30 puzzles.", accent:"#ffe85c", emoji:"🐱", bg:"linear-gradient(135deg,#4a2d7a,#8a5ac8)", badges:["Phone","Laptop"] },
+    { id:"invaders", name:"Space Invaders",  blurb:"Hold the line against the invaders.",       accent:"#ff3333", emoji:"👾", bg:"linear-gradient(135deg,#1a0030,#40004a)", badges:["Phone","Laptop"] },
+    { id:"flappy",   name:"Flappy Bird",     blurb:"Flap through the gaps.",                    accent:"#44aaee", emoji:"🐦", bg:"linear-gradient(135deg,#0a3a5a,#2a7ab0)", badges:["Phone","Laptop"] },
+    { dir:"classic", name:"More classics",   blurb:"Lights Out, Tower Defence, Slime Soccer and 8 more.", accent:"#aa66ff", badges:["11 more"], art:"classic" },
   ];
   const STUDIO = [
     { dir:"sound-lab",       name:"Sound Lab",       blurb:"Play with sounds and make music.",         accent:"#ff5d8f", badges:["Laptop"], art:"sound-lab" },
@@ -223,14 +238,17 @@
   function card(g, i){
     const a = document.createElement("a");
     a.className = "card";
-    a.href = g.dir + "/";
+    a.href = g.id ? "classic/#" + g.id : g.dir + "/";
     a.style.setProperty("--accent", g.accent);
     a.style.animationDelay = (i * 60) + "ms";
     a.setAttribute("aria-label", g.name + ". " + g.blurb);
 
     const art = document.createElement("div");
     art.className = "art";
-    if (g.art) {
+    if (g.emoji) {
+      const e = document.createElement("div"); e.className = "emo"; e.style.background = g.bg; e.textContent = g.emoji;
+      art.appendChild(e);
+    } else if (g.art) {
       art.appendChild(document.getElementById("art-" + g.art).content.cloneNode(true));
     } else {
       const img = document.createElement("img");
@@ -259,7 +277,8 @@
     return a;
   }
   GAMES.forEach((g,i) => document.getElementById("games").appendChild(card(g,i)));
-  STUDIO.forEach((g,i) => document.getElementById("studio").appendChild(card(g, GAMES.length + i)));
+  CLASSICS.forEach((g,i) => document.getElementById("classics").appendChild(card(g, GAMES.length + i)));
+  STUDIO.forEach((g,i) => document.getElementById("studio").appendChild(card(g, GAMES.length + CLASSICS.length + i)));
 
   // Marquee light bulbs around the sign
   (function(){
