@@ -100,7 +100,7 @@ function grab(n){
  if(n===7){magnet=8;say('Coin magnet  ·  8s')}
  if(n===8){shield=5;say('Invincible  ·  5s')}
 }
-const lengths=[8000,10000,9000],ports=['The Harbour','Cook Strait','Marlborough Sounds'],offsets=[0,8000,18000],wild=new Image(),views=new Image();
+const lengths=[5000,6500,6000],ports=['The Harbour','Cook Strait','Marlborough Sounds'],offsets=[0,5000,11500],wild=new Image(),views=new Image();
 let leg=0,endless=false,arrived=false,bank=0,bankBonus=0,baseHp=3,basePeak=0,baseSpeed=150,basePick=0;
 function key(){return 'crossing5-'+pilot}
 function checkpoint(){const a=read(key());return a&&a.day===today()?a:null}
@@ -129,10 +129,10 @@ function goal(){
 }
 function say(text,length=1.25){note=text;noteTime=length}
 function pace(m){
- if(!endless)return [150,210,225][leg]+[245,280,285][leg]*(1-Math.exp(-m/3400))+m*.006;
+ if(!endless)return [150,210,225][leg]+[245,280,285][leg]*(1-Math.exp(-m/2200))+m*.008;
  return 150+245*(1-Math.exp(-m/1375))+77*Math.log1p(m/1500);
 }
-function band(m){if(!endless)return Math.floor(m/1800)+leg;return m>=10000?7+Math.floor((m-10000)/2500):checks.filter(n=>n<=m).length-1}
+function band(m){if(!endless)return Math.floor(m/1200)+leg;return m>=10000?7+Math.floor((m-10000)/2500):checks.filter(n=>n<=m).length-1}
 function sector(i){if(!endless)return ['Harbour','Strait','Sounds'][leg];return sections[i]||'Storm '+(i-6)}
 function finish(){
  const pts=score(),m=Math.floor(dist/5);
@@ -284,11 +284,11 @@ function show(next){
  const rest=mode==='rest',special=rest||arrived&&end;
  $('menu').classList.toggle('special',special);
  $('menu').classList.toggle('win',arrived&&end);
- $('scene').hidden=!special;$('trip').hidden=!special;$('route').style.width=((offsets[leg]+lengths[leg])/270)+'%';
+ $('scene').hidden=!special;$('trip').hidden=!special;$('route').style.width=((offsets[leg]+lengths[leg])/175)+'%';
  if(special){
  $('scene').style.backgroundPosition=(arrived?100:(leg+1)*100/3)+'% center';
  $('title').innerHTML=arrived?'WELCOME TO<b>PICTON!</b>':'LEG '+(leg+1)+' COMPLETE<b>'+fmt(lengths[leg])+' m</b>';
- $('sub').textContent=(arrived?names[pilot]+' · '+(hp===3?'🥇 Gold':hp===2?'🥈 Silver':'🥉 Bronze')+' · 27 km':ports[leg]+' · '+fmt(cash-bank)+' coins')+' · '+fmt(score())+' pts';
+ $('sub').textContent=(arrived?names[pilot]+' · '+(hp===3?'🥇 Gold':hp===2?'🥈 Silver':'🥉 Bronze')+' · 17.5 km':ports[leg]+' · '+fmt(cash-bank)+' coins')+' · '+fmt(score())+' pts';
  $('players').hidden=$('daily').hidden=true;
  $('goal').textContent=arrived?fmt(score())+' pts  ·  Chaos Mode unlocked':ports[leg+1]+'  ·  '+fmt(lengths[leg+1])+' m';
  $('hint').textContent=arrived?'Your ferry has docked. Time to hop off!':(hp<3?'+1 heart':'Full hearts')+'  ·  Take a breather. Continue when ready.';
@@ -548,11 +548,11 @@ function options(){
  $('extra').hidden=!open;
  if(!open)return;
  const a=checkpoint();
- $('go').textContent=a&&!endless?'Resume · '+ports[a.leg]:endless?'Play Chaos Mode':'Set sail · 8,000 m';
+ $('go').textContent=a&&!endless?'Resume · '+ports[a.leg]:endless?'Play Chaos Mode':'Set sail · 5,000 m';
  $('fresh').hidden=!a||endless;
  $('switch').hidden=!read('chaos5');
  $('switch').textContent=endless?'Play the crossing':'Chaos Mode';
- if(endless)$('hint').textContent='Endless sailing · Chase the high score';else $('hint').textContent='Harbour 8 km  ·  Strait 10 km  ·  Sounds 9 km';
+ if(endless)$('hint').textContent='Endless sailing · Chase the high score';else $('hint').textContent='Harbour 5 km  ·  Strait 6.5 km  ·  Sounds 6 km';
 }
 $('fresh').onclick=()=>{try{localStorage.removeItem(key())}catch{}start()};
 $('switch').onclick=()=>{endless=!endless;reset();show('menu')};
