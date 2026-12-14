@@ -8068,6 +8068,18 @@ function pkInit(){
 @media(max-width:920px){#gp-tools #gp-hud-info{display:none!important}}
 @media(max-width:510px){#gp-circuit{display:none}#gp-tools{padding:4px}#gp-tools button{min-width:0;font-size:13px}}
 @media(max-height:490px){#gp-mobile button{padding:6px!important}#gp-tools{padding:2px 6px}#gp-tools button{min-height:28px;font-size:12px}}
+#gp.gp-driving #gp-stage{position:relative}
+#gp.gp-driving #gp-mobile{position:absolute;left:0;right:0;bottom:0;height:min(36%,160px);margin:0!important;display:none;gap:10px;padding:0 max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));pointer-events:none;z-index:2}
+#gp-pad{pointer-events:auto;flex:1 1 0;position:relative;touch-action:none;border-radius:18px;background:linear-gradient(90deg,rgba(255,136,0,.10),rgba(255,136,0,0) 50%,rgba(255,136,0,.10));border:1.5px solid rgba(255,136,0,.22);display:flex;align-items:center;justify-content:center}
+#gp-pad-hint{font:bold 14px 'Share Tech Mono',monospace;color:rgba(255,200,120,.75);letter-spacing:1px;pointer-events:none}
+#gp-pad.on #gp-pad-hint{opacity:.25}
+#gp-knob{position:absolute;top:50%;left:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:rgba(255,136,0,.55);border:2px solid #ffcf3d;box-shadow:0 2px 12px rgba(0,0,0,.4);pointer-events:none;opacity:0;transition:opacity .15s}
+#gp-pad.on #gp-knob{opacity:1}
+#gp-brake{pointer-events:auto;flex:0 0 28%;max-width:150px;touch-action:none;border-radius:18px;border:2px solid rgba(255,70,70,.55);background:rgba(200,30,30,.2);color:#ffb0b0;font:bold 18px 'Share Tech Mono',monospace;letter-spacing:2px}
+#gp-brake.on{background:rgba(230,40,40,.65);color:#fff}
+#gp-rotate{display:none;position:absolute;inset:0;z-index:5;background:rgba(9,11,16,.94);color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;font:600 18px Arial,sans-serif}
+#gp-rotate button{font:bold 14px Arial,sans-serif;color:#ccc;background:none;border:1px solid #555;border-radius:8px;padding:8px 14px}
+@media(orientation:portrait) and (pointer:coarse){#gp.gp-driving:not(.gp-upright) #gp-rotate{display:flex}}
 </style>
 <div id="gp" class="screen" style="padding:16px 8px 24px;font-family:'Oswald',sans-serif;user-select:none;background:linear-gradient(170deg,#0a0a0a 0%,#141014 50%,#0a0a0a 100%);justify-content:flex-start">
   <button class="back-btn" onclick="showScreen('home')">← Arcade</button>
@@ -8090,12 +8102,11 @@ function pkInit(){
   <canvas id="gp-canvas" width="800" height="520" style="display:none;border-radius:10px;max-width:100%;height:auto;box-shadow:0 4px 32px rgba(255,136,0,0.15),0 0 0 1px rgba(255,255,255,0.06);margin:0 auto;touch-action:none;background:#3a6b3a"></canvas>
 
     </div>
-  <div id="gp-mobile" style="display:none;gap:10px;margin-top:8px;justify-content:center;max-width:440px;margin-left:auto;margin-right:auto">
-    <button id="gp-btn-left" ontouchstart="gpTouchBtn('left',1);event.preventDefault()" ontouchend="gpTouchBtn('left',0);event.preventDefault()" onmousedown="gpTouchBtn('left',1)" onmouseup="gpTouchBtn('left',0)" onmouseleave="gpTouchBtn('left',0)" style="flex:1;padding:16px;font-size:20px;font-weight:700;border-radius:12px;border:2px solid rgba(255,136,0,0.35);background:rgba(255,136,0,0.12);color:#ff8800;cursor:pointer;font-family:'Share Tech Mono',monospace;user-select:none">←</button>
-    <button id="gp-btn-brake" ontouchstart="gpTouchBtn('brake',1);event.preventDefault()" ontouchend="gpTouchBtn('brake',0);event.preventDefault()" onmousedown="gpTouchBtn('brake',1)" onmouseup="gpTouchBtn('brake',0)" onmouseleave="gpTouchBtn('brake',0)" style="flex:1;padding:16px;font-size:14px;font-weight:700;border-radius:12px;border:2px solid rgba(255,80,80,0.35);background:rgba(255,80,80,0.12);color:#ff6666;cursor:pointer;font-family:'Share Tech Mono',monospace;user-select:none">BRAKE</button>
-    <button id="gp-btn-gas" ontouchstart="gpTouchBtn('gas',1);event.preventDefault()" ontouchend="gpTouchBtn('gas',0);event.preventDefault()" onmousedown="gpTouchBtn('gas',1)" onmouseup="gpTouchBtn('gas',0)" onmouseleave="gpTouchBtn('gas',0)" style="flex:1;padding:16px;font-size:14px;font-weight:700;border-radius:12px;border:2px solid rgba(80,220,120,0.35);background:rgba(80,220,120,0.12);color:#66dd88;cursor:pointer;font-family:'Share Tech Mono',monospace;user-select:none">GAS</button>
-    <button id="gp-btn-right" ontouchstart="gpTouchBtn('right',1);event.preventDefault()" ontouchend="gpTouchBtn('right',0);event.preventDefault()" onmousedown="gpTouchBtn('right',1)" onmouseup="gpTouchBtn('right',0)" onmouseleave="gpTouchBtn('right',0)" style="flex:1;padding:16px;font-size:20px;font-weight:700;border-radius:12px;border:2px solid rgba(255,136,0,0.35);background:rgba(255,136,0,0.12);color:#ff8800;cursor:pointer;font-family:'Share Tech Mono',monospace;user-select:none">→</button>
+  <div id="gp-mobile" style="display:none">
+    <div id="gp-pad" aria-label="Steering pad: drag left or right to steer"><span id="gp-pad-hint">◀ drag to steer ▶</span><i id="gp-knob"></i></div>
+    <button type="button" id="gp-brake" aria-label="Brake">BRAKE</button>
   </div>
+  <div id="gp-rotate"><div style="font-size:54px">📱↻</div><p>Turn your phone sideways<br>for the best view</p><button type="button" onclick="GP.uprightOK=true;document.getElementById('gp').classList.add('gp-upright');gpFitView()">Play upright anyway</button></div>
 </div>
 
 </div>
@@ -8270,7 +8281,8 @@ const GP = {
   bestLap: null, // {t, player}
   lastResult: null,
   // Touch
-  touch: {left:0,right:0,gas:0,brake:0}
+  touch: {left:0,right:0,gas:0,brake:0,steer:0},
+  touchDrive: false, uprightOK: false
 };
 
 // Track catalogue — each entry is a closed loop of hand-placed control
@@ -8876,7 +8888,7 @@ function gpInit(){
     document.getElementById('gp-select-ui').style.display='none';
     document.getElementById('gp-canvas').style.display='block';
     document.getElementById('gp-hud-info').style.display='block';
-    if(gpIsMobile()) document.getElementById('gp-mobile').style.display='flex';
+    gpShowTouch();
     gpRaceView(true);
     if(!GP.animId){ GP.lastTime = performance.now(); GP.animId = requestAnimationFrame(gpLoop); }
     return;
@@ -9054,7 +9066,7 @@ function gpEngineUpdate(speed,dt=1/60){
   const now=ac.currentTime;
   m.bus.gain.setTargetAtTime(GP.paused||document.hidden?0:1,now,.025);
   if(GP.paused||document.hidden)return;
-  const mix=gpMotorMix(m,speed,GP.keys.ArrowUp||GP.touch.gas,GP.keys.ArrowDown||GP.touch.brake,
+  const mix=gpMotorMix(m,speed,GP.keys.ArrowUp||GP.touch.gas||gpAutoGas(),GP.keys.ArrowDown||GP.touch.brake,
     GP.state==='countdown',dt,now);
   function voice(i,rate,level,tau){
     const {src,gain}=m.voices[i];
@@ -9207,7 +9219,7 @@ function gpStartRace(){
   document.getElementById('gp-select-ui').style.display='none';
   const c=document.getElementById('gp-canvas'); c.style.display='block';
   document.getElementById('gp-hud-info').style.display='block';
-  if(gpIsMobile()) document.getElementById('gp-mobile').style.display='flex';
+  gpShowTouch();
   GP.canvas = c; GP.ctx = c.getContext('2d');
   gpRaceView(true);
   GP.lastTime = performance.now();
@@ -9238,7 +9250,7 @@ function gpLoop(now){
   if(currentScreen!=='gp'){GP.animId=null; gpEngineStop(); return;}
   const dt = Math.min(0.05, (now-GP.lastTime)/1000);
   GP.lastTime = now;
-  if(!GP.paused) gpUpdate(dt);
+  if(!GP.paused && !gpRotateWait()) gpUpdate(dt);
   // Engine rev tracks player speed, quiet when paused
   gpEngineUpdate(GP.cars[0]?.speed || 0,dt);
   gpDraw(dt);
@@ -9272,8 +9284,9 @@ function gpUpdate(dt){
     // ── Input (player) or AI ──
     let throttle=0, brake=0, steer=0;
     if(car.isPlayer){
-      if(GP.keys['ArrowUp'] || GP.touch.gas) throttle=1;
+      if(GP.keys['ArrowUp'] || GP.touch.gas || gpAutoGas()) throttle=1;
       if(GP.keys['ArrowDown'] || GP.touch.brake) brake=1;
+      if(GP.touch.steer) steer=GP.touch.steer;
       if(GP.keys['ArrowLeft'] || GP.touch.left) steer=-1;
       if(GP.keys['ArrowRight'] || GP.touch.right) steer=1;
     } else {
@@ -9843,6 +9856,41 @@ document.getElementById('gp-canvas').addEventListener('click', ()=>{
   if(GP.state==='finished'){ gpStartRace(); }
 });
 
+// ── Phone controls: auto-gas, drag-anywhere steering pad, brake button ──
+function gpCoarse(){return window.matchMedia&&matchMedia('(pointer:coarse)').matches}
+function gpAutoGas(){return GP.touchDrive&&GP.state==='racing'&&!GP.touch.brake}
+function gpRotateWait(){return gpCoarse()&&!GP.uprightOK&&matchMedia('(orientation:portrait)').matches}
+function gpShowTouch(){
+  if(!gpIsMobile())return;
+  if(gpCoarse())GP.touchDrive=true;
+  document.getElementById('gp-mobile').style.display='flex';
+}
+(function(){
+  const pad=document.getElementById('gp-pad'),knob=document.getElementById('gp-knob'),brake=document.getElementById('gp-brake');
+  if(!pad)return;
+  let id=null,startX=0,startY=0;
+  const reach=()=>Math.max(45,Math.min(95,pad.clientWidth*.2));
+  function place(x,y){const r=pad.getBoundingClientRect();knob.style.left=(x-r.left)+'px';knob.style.top=(y-r.top)+'px'}
+  pad.addEventListener('pointerdown',e=>{
+    e.preventDefault();GP.touchDrive=true;if(id!==null)return;
+    id=e.pointerId;startX=e.clientX;startY=e.clientY;pad.classList.add('on');try{pad.setPointerCapture(id)}catch{};place(e.clientX,startY);GP.touch.steer=0;
+  });
+  pad.addEventListener('pointermove',e=>{
+    if(e.pointerId!==id)return;e.preventDefault();
+    const R=reach();let dx=e.clientX-startX;
+    if(dx>R){startX=e.clientX-R;dx=R}else if(dx<-R){startX=e.clientX+R;dx=-R}
+    const v=dx/R;GP.touch.steer=Math.abs(v)<.08?0:Math.sign(v)*Math.min(1,(Math.abs(v)-.08)/.92);
+    place(startX+dx,startY);
+  });
+  function lift(e){if(e.pointerId!==id)return;id=null;GP.touch.steer=0;pad.classList.remove('on')}
+  pad.addEventListener('pointerup',lift);pad.addEventListener('pointercancel',lift);pad.addEventListener('lostpointercapture',lift);
+  function br(on){return e=>{e.preventDefault();GP.touchDrive=true;GP.touch.brake=on?1:0;brake.classList.toggle('on',on)}}
+  brake.addEventListener('pointerdown',br(true));
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>brake.addEventListener(t,br(false)));
+  pad.addEventListener('contextmenu',e=>e.preventDefault());brake.addEventListener('contextmenu',e=>e.preventDefault());
+  window.addEventListener('orientationchange',()=>setTimeout(()=>{if(document.getElementById('gp').classList.contains('gp-driving'))gpFitView()},250));
+  window.addEventListener('resize',()=>{if(document.getElementById('gp').classList.contains('gp-driving'))gpFitView()});
+})();
 function gpTouchBtn(which, on){
   GP.touch[which] = on ? 1 : 0;
 }
