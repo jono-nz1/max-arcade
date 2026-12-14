@@ -8080,6 +8080,15 @@ function pkInit(){
 #gp-rotate{display:none;position:absolute;inset:0;z-index:5;background:rgba(9,11,16,.94);color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;font:600 18px Arial,sans-serif}
 #gp-rotate button{font:bold 14px Arial,sans-serif;color:#ccc;background:none;border:1px solid #555;border-radius:8px;padding:8px 14px}
 @media(orientation:portrait) and (pointer:coarse){#gp.gp-driving:not(.gp-upright) #gp-rotate{display:flex}}
+@media(orientation:landscape) and (pointer:coarse){
+#gp.gp-driving #gp-stage{padding:0}
+#gp.gp-driving #gp-tools{position:absolute;top:max(4px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right));left:auto;z-index:3;padding:0;background:none}
+#gp.gp-driving #gp-tools #gp-circuit,#gp.gp-driving #gp-tools #gp-hud-info,#gp.gp-driving #gp-tools #gp-expand{display:none!important}
+#gp.gp-driving #gp-tools #gp-menu-button{min-width:0;min-height:0;padding:5px 10px;font-size:12px;background:rgba(20,24,32,.75);border-color:rgba(255,255,255,.25)}
+#gp.gp-driving #gp-mobile{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+#gp .gp-menu-word{display:none}
+}
+#gp.gp-done #gp-mobile{display:none!important}
 </style>
 <div id="gp" class="screen" style="padding:16px 8px 24px;font-family:'Oswald',sans-serif;user-select:none;background:linear-gradient(170deg,#0a0a0a 0%,#141014 50%,#0a0a0a 100%);justify-content:flex-start">
   <button class="back-btn" onclick="showScreen('home')">← Arcade</button>
@@ -8093,7 +8102,7 @@ function pkInit(){
 
   <div id="gp-stage">
     <nav id="gp-tools" aria-label="Race controls">
-      <button type="button" id="gp-menu-button" onclick="gpBackToSelect()" title="End this race and return to race setup">← Race Menu</button>
+      <button type="button" id="gp-menu-button" onclick="gpBackToSelect()" title="End this race and return to race setup">← <span class="gp-menu-word">Race </span>Menu</button>
       <span id="gp-circuit"></span>
       <div id="gp-hud-info">↑ Gas · ↓ Brake · ← → Steer · P Pause · F Full screen</div>
       <button type="button" id="gp-expand" onclick="gpExpand()" aria-pressed="false">Full Screen</button>
@@ -8832,6 +8841,8 @@ function gpProgress(segIndex, t) {
 function gpFitView(){
   const area=document.getElementById('gp-track-area'),cv=document.getElementById('gp-canvas');
   if(!area.clientWidth||!area.clientHeight)return;
+  GP.touchWide=gpCoarse()&&area.clientWidth>area.clientHeight;
+  GP.W=GP.touchWide?Math.max(800,Math.min(1300,Math.round(GP.H*area.clientWidth/area.clientHeight))):800;
   const scale=Math.min(area.clientWidth/GP.W,area.clientHeight/GP.H);
   cv.style.width=(GP.W*scale)+'px';
   cv.style.height=(GP.H*scale)+'px';
@@ -9251,6 +9262,7 @@ function gpLoop(now){
   const dt = Math.min(0.05, (now-GP.lastTime)/1000);
   GP.lastTime = now;
   if(!GP.paused && !gpRotateWait()) gpUpdate(dt);
+  document.getElementById('gp').classList.toggle('gp-done',GP.state==='finished');
   // Engine rev tracks player speed, quiet when paused
   gpEngineUpdate(GP.cars[0]?.speed || 0,dt);
   gpDraw(dt);
@@ -9739,8 +9751,8 @@ function gpDraw(dt=1/60){
     c.fillStyle='#fff';c.fillText(String(Math.round(Math.abs(player.speed))),265,28);
   }
   if(GP.invalidUntil>performance.now()){
-    c.fillStyle='#191e29de';c.fillRect(280,50,240,32);c.fillStyle='#ffde74';
-    c.textAlign='center';c.fillText('Lap missed · follow course',400,71)
+    c.fillStyle='#191e29de';c.fillRect(W/2-120,50,240,32);c.fillStyle='#ffde74';
+    c.textAlign='center';c.fillText('Lap missed · follow course',W/2,71)
   }
   // Current lap time
   c.textAlign='center';
@@ -9752,9 +9764,9 @@ function gpDraw(dt=1/60){
   c.font = "12px monospace";
   c.fillStyle = '#ccc';
   if(GP.bestLap){
-    c.fillText(`BEST ${GP.bestLap.player} ${gpFmtTime(GP.bestLap.t)}`, W-14, 28);
+    c.fillText(`BEST ${GP.bestLap.player} ${gpFmtTime(GP.bestLap.t)}`, W-(GP.touchWide?118:14), 28);
   } else {
-    c.fillText('BEST —', W-14, 28);
+    c.fillText('BEST —', W-(GP.touchWide?118:14), 28);
   }
 
   // Position list (sorted by lap then progress)
@@ -9788,6 +9800,7 @@ function gpDraw(dt=1/60){
     c.fillStyle=ink;c.fillText(text,x,y);
   }
   c.save();
+  const ox=(W-800)/2;c.translate(ox,0);
   if(GP.state==='countdown'){
     const lit=Math.min(5,Math.floor(GP.countdownT+.5));
     panel(236,66,328,111);
@@ -9805,7 +9818,7 @@ function gpDraw(dt=1/60){
   }
   if(GP.state==='finished'){
     const pos=sorted.indexOf(player)+1,won=pos===1,accent=won?'#ffda51':'#81e1ff';
-    c.fillStyle='#060a134d';c.fillRect(0,0,W,H);
+    c.fillStyle='#060a134d';c.fillRect(-ox,0,W,H);
     panel(173,64,454,405,14);
     for(let k=0;k<12;k++)for(let j=0;j<2;j++){
       c.fillStyle=(j+k)%2?'#303a49':'#ebf0f3';c.fillRect(352+8*k,85+j*8,8,8)
@@ -9873,6 +9886,7 @@ function gpShowTouch(){
   function place(x,y){const r=pad.getBoundingClientRect();knob.style.left=(x-r.left)+'px';knob.style.top=(y-r.top)+'px'}
   pad.addEventListener('pointerdown',e=>{
     e.preventDefault();GP.touchDrive=true;if(id!==null)return;
+    if(GP.touchWide&&!gpIsFull()){const g=document.getElementById('gp'),f=g.requestFullscreen||g.webkitRequestFullscreen;if(f)try{const r=f.call(g);if(r&&r.catch)r.catch(()=>{})}catch{}}
     id=e.pointerId;startX=e.clientX;startY=e.clientY;pad.classList.add('on');try{pad.setPointerCapture(id)}catch{};place(e.clientX,startY);GP.touch.steer=0;
   });
   pad.addEventListener('pointermove',e=>{
