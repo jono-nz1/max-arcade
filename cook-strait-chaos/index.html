@@ -94,7 +94,7 @@ let slow=0,magnet=0,passed=0,nextYacht=0,nextGift=0,nextRush=0,routeTime=0,rushE
 function grab(n){
  pickups++;
  const notes=[[523,659,784],[880,660,440],[440,880,660,1320],[659,831,988,1318]];
- notes[n-5].forEach((f,i)=>beep(f,f*1.02,.27,.1,i*.085));
+ notes[n-5].forEach((f,i)=>chime(f,.05,i*.08,.38));
  if(n===5){if(hp<3){hp++;say('+1 heart')}else{bonus+=250;say('Full hearts  ·  +250 pts')}}
  if(n===6){slow=5;say('Slow time  ·  5s')}
  if(n===7){magnet=8;say('Coin magnet  ·  8s')}
@@ -156,6 +156,14 @@ function fit(){H=Math.round(390*cv.clientHeight/cv.clientWidth);Y=H*.714;const s
 function crew(){
  $('players').replaceChildren();
  names.forEach((n,i)=>{let b=document.createElement('button');b.innerHTML=n+'<small>'+fmt(daily[i])+' pts</small>';if(daily[i]&&daily[i]===Math.max(...daily))b.className='best';b.setAttribute('aria-pressed',pilot===i);b.onclick=()=>{if(pilot===i){const v=(prompt('Player name',names[i])||'').trim().slice(0,10);if(v){names[i]=v;try{localStorage.setItem('straitNames',JSON.stringify(names))}catch{}}}pilot=i;crew();$('goal').textContent=goal();options()};$('players').appendChild(b)})
+}
+function chime(f,g=.045,delay=0,d=.34){
+ if(!audio||muted)return;const a=audio,t=a.currentTime+delay;[[f,g,d],[f*2,g*.18,d*.5]].forEach(([fr,gn,dd])=>{const o=a.createOscillator(),k=a.createGain();o.type='sine';o.frequency.setValueAtTime(fr,t);k.gain.setValueAtTime(.0001,t);k.gain.exponentialRampToValueAtTime(gn,t+.006);k.gain.exponentialRampToValueAtTime(.0001,t+dd);o.connect(k);k.connect(a.destination);o.start(t);o.stop(t+dd+.02)})
+}
+let coinAt=-9,coinStep=0;const coinNotes=[1047,1175,1319,1568,1760,2093];
+function coinSound(){
+ if(!audio||muted)return;const now=audio.currentTime;if(now-coinAt<.07)return;coinStep=now-coinAt<.45?Math.min(coinStep+1,coinNotes.length-1):0;coinAt=now;
+ const f=coinNotes[coinStep];chime(f,.04,0,.22);chime(f*1.335,.032,.055,.36)
 }
 function beep(f,to,d=.14,g=.085,delay=0){
  if(!audio||muted)return;const a=audio,t=a.currentTime+delay,o=a.createOscillator(),k=a.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);k.gain.setValueAtTime(.0001,t);k.gain.exponentialRampToValueAtTime(g,t+.012);k.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(k);k.connect(a.destination);o.start(t);o.stop(t+d)
@@ -358,8 +366,8 @@ function update(dt){
    if(z){
     if(p.pulled?Math.hypot(dx,dy+12)<30:Math.abs(dx)<(p.extra?35:38)&&Math.abs(dy)<60){
      p.dead=true;cash++;if(!p.extra)combo++;peak=Math.max(peak,combo);mult=combo>=20?3:combo>=10?2:1;bonus+=10*(mult-1);
-     if(!p.extra&&(combo===10||combo===20)){say(combo+' straight  ·  ×'+mult+' coins');beep(990,1700,.27,.06,.1)}
-     beep(720+cash%5*68,1390);beep(1700,1950,.12,.032,.055);
+     if(!p.extra&&(combo===10||combo===20)){say(combo+' straight  ·  ×'+mult+' coins');[1319,1568,2093].forEach((f,i)=>chime(f,.035,.12+i*.07,.4))}
+     coinSound();
      for(let j=0;j<9;j++)sparks.push({x:p.x,y:p.y,a:j*2.4,life:.31})
     }
     if(!p.dead&&!p.pulled&&dy>=60){p.dead=true;if(!p.extra){combo=0;mult=1}}
