@@ -254,6 +254,22 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.st
 ['click','touchstart','keydown','pointerdown'].forEach(ev=>{document.addEventListener(ev,unlockAudio,{passive:true,capture:true});});
 let audioReady = false;
 function buildAllAudio(){ audioReady = true; }
+// iPhone: play through the silent switch (iOS 17+), and keep trying to
+// unlock on every tap until the audio context is genuinely running.
+try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+function unlockAudio(){
+  ensureAudio();
+  if(!ac) return;
+  if(ac.state!=='running'){ try{ ac.resume(); }catch(e){} }
+  if(!audioUnlocked || ac.state!=='running'){
+    try{
+      const s=ac.createBufferSource(); s.buffer=ac.createBuffer(1,1,22050);
+      s.connect(ac.destination); s.start(0);
+      audioUnlocked = ac.state==='running';
+    }catch(e){}
+  }
+}
+['touchend','pointerup','mouseup'].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true,capture:true}));
 // Grand Prix sounds — built on demand, guarded per-buffer so they're added
 // even if the user visited another game first (which would have already set
 // audioReady=true inside buildAllAudio).
@@ -1356,6 +1372,7 @@ function gpLoop(now){
   if(!GP.paused && !gpRotateWait()) gpUpdate(dt);
   document.getElementById('gp').classList.toggle('gp-done',GP.state==='finished');
   // Engine rev tracks player speed, quiet when paused
+  if(!GP.motor&&ac&&ac.state==='running'&&(GP.state==='countdown'||GP.state==='racing')){buildGPAudio();gpEngineStart();}
   gpEngineUpdate(GP.cars[0]?.speed || 0,dt);
   gpDraw(dt);
   GP.animId = requestAnimationFrame(gpLoop);
